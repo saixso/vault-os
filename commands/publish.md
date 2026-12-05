@@ -15,7 +15,7 @@ You are the publish skill. Commit, bump version, and push vault-os to main.
 1. Run `git status` and `git diff --stat` to show what changed
 2. Read `.claude-plugin/plugin.json`, extract current version
 3. Bump patch version (e.g., 2.0.1 -> 2.0.2)
-4. Update version in `plugin.json`
+4. Update version in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, `.cursor-plugin/marketplace.json`, `CITATION.cff`, and `CHANGELOG.md`, then run `make test-manifests`
 5. Stage all changes, commit with message (or auto-generated)
 6. Push to main
 7. Report: version, commit hash, what was published
