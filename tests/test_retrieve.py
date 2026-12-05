@@ -143,20 +143,14 @@ def test_rerank_truncates_to_top_k():
 def test_retrieve_exits_10_without_index():
     """End-to-end CLI test: with no .vault-meta/bm25/index.json, retrieve.py must exit 10."""
     with tempfile.TemporaryDirectory() as tmpdir:
-        # Build a minimal vault layout under tmpdir
         sandbox = Path(tmpdir)
-        (sandbox / "scripts").mkdir()
         (sandbox / ".vault-meta").mkdir()
-        # Copy retrieve.py and its dependencies into the sandbox
-        import shutil
-        for f in ["retrieve.py", "bm25-index.py", "rerank.py"]:
-            shutil.copy(ROOT / "scripts" / f, sandbox / "scripts" / f)
-            os.chmod(sandbox / "scripts" / f, 0o755)
-        # Run retrieve.py — should exit 10 because no bm25 index exists
+        env = dict(os.environ, VAULT_OS_VAULT_ROOT=str(sandbox))
         result = subprocess.run(
-            [sys.executable, str(sandbox / "scripts" / "retrieve.py"), "test query"],
+            [sys.executable, str(ROOT / "scripts" / "retrieve.py"), "test query"],
             capture_output=True,
             text=True,
+            env=env,
             timeout=10,
         )
         assert_eq("retrieve.py exit 10 when not provisioned", 10, result.returncode)
@@ -171,17 +165,12 @@ def test_end_to_end_with_synthetic_chunks():
     import hashlib
     with tempfile.TemporaryDirectory() as tmpdir:
         sandbox = Path(tmpdir)
-        (sandbox / "scripts").mkdir()
         meta = sandbox / ".vault-meta"
         chunks_dir = meta / "chunks"
         bm25_dir = meta / "bm25"
         chunks_dir.mkdir(parents=True)
         bm25_dir.mkdir(parents=True)
-        # Copy scripts
-        import shutil
-        for f in ["retrieve.py", "bm25-index.py", "rerank.py"]:
-            shutil.copy(ROOT / "scripts" / f, sandbox / "scripts" / f)
-            os.chmod(sandbox / "scripts" / f, 0o755)
+        env = dict(os.environ, VAULT_OS_VAULT_ROOT=str(sandbox))
         # Write 2 synthetic chunks
         def chunk(addr, idx, text):
             return {
@@ -204,18 +193,15 @@ def test_end_to_end_with_synthetic_chunks():
             json.dumps(chunk("c-000001", 0, "compounding wiki vault pattern by karpathy")))
         (chunks_dir / "c-000002" / "chunk-000.json").write_text(
             json.dumps(chunk("c-000002", 0, "obsidian cli transport detection")))
-        # Build index via subprocess (uses the sandbox's META_DIR? no — it uses the
-        # script's hard-coded paths relative to its location. Since we copied the
-        # script into sandbox/scripts/, VAULT_ROOT will compute to `sandbox`.)
         result = subprocess.run(
-            [sys.executable, str(sandbox / "scripts" / "bm25-index.py"), "build"],
-            capture_output=True, text=True, timeout=10)
+            [sys.executable, str(ROOT / "scripts" / "bm25-index.py"), "build"],
+            capture_output=True, text=True, env=env, timeout=10)
         assert_eq("bm25 build rc=0", 0, result.returncode)
         # Run retrieve
         result = subprocess.run(
-            [sys.executable, str(sandbox / "scripts" / "retrieve.py"),
+            [sys.executable, str(ROOT / "scripts" / "retrieve.py"),
              "karpathy wiki", "--top", "2", "--no-rerank"],
-            capture_output=True, text=True, timeout=10)
+            capture_output=True, text=True, env=env, timeout=10)
         assert_eq("retrieve rc=0", 0, result.returncode)
         out = json.loads(result.stdout)
         assert_eq("retrieve.strategy is bm25-only", "bm25-only", out["strategy"])
@@ -231,16 +217,12 @@ def test_explain_flag_adds_diagnostics_block():
     import hashlib
     with tempfile.TemporaryDirectory() as tmpdir:
         sandbox = Path(tmpdir)
-        (sandbox / "scripts").mkdir()
         meta = sandbox / ".vault-meta"
         chunks_dir = meta / "chunks"
         bm25_dir = meta / "bm25"
         chunks_dir.mkdir(parents=True)
         bm25_dir.mkdir(parents=True)
-        import shutil
-        for f in ["retrieve.py", "bm25-index.py", "rerank.py"]:
-            shutil.copy(ROOT / "scripts" / f, sandbox / "scripts" / f)
-            os.chmod(sandbox / "scripts" / f, 0o755)
+        env = dict(os.environ, VAULT_OS_VAULT_ROOT=str(sandbox))
         # 2 synthetic chunks
         (chunks_dir / "c-000010").mkdir()
         (chunks_dir / "c-000010" / "chunk-000.json").write_text(json.dumps({
@@ -255,13 +237,13 @@ def test_explain_flag_adds_diagnostics_block():
             "created_at": "2026-05-17T00:00:00Z",
         }))
         # Build index
-        subprocess.run([sys.executable, str(sandbox / "scripts" / "bm25-index.py"), "build"],
-                       capture_output=True, timeout=10, check=True)
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "bm25-index.py"), "build"],
+                       capture_output=True, env=env, timeout=10, check=True)
         # Run with --explain --no-rerank
         result = subprocess.run(
-            [sys.executable, str(sandbox / "scripts" / "retrieve.py"),
+            [sys.executable, str(ROOT / "scripts" / "retrieve.py"),
              "hybrid", "--top", "1", "--no-rerank", "--explain"],
-            capture_output=True, text=True, timeout=10)
+            capture_output=True, text=True, env=env, timeout=10)
         assert_eq("retrieve --explain --no-rerank rc=0", 0, result.returncode)
         out = json.loads(result.stdout)
         assert_true("--explain produces 'explain' key",
@@ -277,16 +259,12 @@ def test_no_rerank_flag_strategy_bm25_only():
     import hashlib
     with tempfile.TemporaryDirectory() as tmpdir:
         sandbox = Path(tmpdir)
-        (sandbox / "scripts").mkdir()
         meta = sandbox / ".vault-meta"
         chunks_dir = meta / "chunks"
         bm25_dir = meta / "bm25"
         chunks_dir.mkdir(parents=True)
         bm25_dir.mkdir(parents=True)
-        import shutil
-        for f in ["retrieve.py", "bm25-index.py", "rerank.py"]:
-            shutil.copy(ROOT / "scripts" / f, sandbox / "scripts" / f)
-            os.chmod(sandbox / "scripts" / f, 0o755)
+        env = dict(os.environ, VAULT_OS_VAULT_ROOT=str(sandbox))
         (chunks_dir / "c-000020").mkdir()
         (chunks_dir / "c-000020" / "chunk-000.json").write_text(json.dumps({
             "schema_version": 1, "page_path": "wiki/fake/c-000020.md",
@@ -299,12 +277,12 @@ def test_no_rerank_flag_strategy_bm25_only():
             "page_body_hash": "sha256:0",
             "created_at": "2026-05-17T00:00:00Z",
         }))
-        subprocess.run([sys.executable, str(sandbox / "scripts" / "bm25-index.py"), "build"],
-                       capture_output=True, timeout=10, check=True)
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "bm25-index.py"), "build"],
+                       capture_output=True, env=env, timeout=10, check=True)
         result = subprocess.run(
-            [sys.executable, str(sandbox / "scripts" / "retrieve.py"),
+            [sys.executable, str(ROOT / "scripts" / "retrieve.py"),
              "transport", "--top", "1", "--no-rerank"],
-            capture_output=True, text=True, timeout=10)
+            capture_output=True, text=True, env=env, timeout=10)
         assert_eq("retrieve --no-rerank rc=0", 0, result.returncode)
         out = json.loads(result.stdout)
         assert_eq("--no-rerank sets strategy='bm25-only'", "bm25-only", out.get("strategy"))

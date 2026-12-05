@@ -55,8 +55,14 @@ import json
 import sys
 from pathlib import Path
 
-VAULT_ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR = VAULT_ROOT / "scripts"
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _vault import plugin_root, resolve_vault_root
+
+PLUGIN_ROOT = plugin_root(__file__)
+VAULT_ROOT = resolve_vault_root(__file__)
+SCRIPTS_DIR = PLUGIN_ROOT / "scripts"
 META_DIR = VAULT_ROOT / ".vault-meta"
 CHUNKS_DIR = META_DIR / "chunks"
 BM25_INDEX = META_DIR / "bm25" / "index.json"

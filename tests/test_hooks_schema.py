@@ -259,7 +259,7 @@ def _init_sandbox():
     (sandbox / ".raw").mkdir()
     (sandbox / ".vault-meta" / "locks").mkdir(parents=True)
     (sandbox / "scripts").mkdir()
-    for name in ("auto-commit.sh", "wiki-lock.sh"):
+    for name in ("auto-commit.sh", "wiki-lock.sh", "_vault-root.sh"):
         src = ROOT / "scripts" / name
         if src.is_file():
             dst = sandbox / "scripts" / name
