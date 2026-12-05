@@ -11,7 +11,7 @@ Plugin hooks for the vault-os wiki vault. Two files live here:
 |---|---|---|
 | `SessionStart` | command | Runs `scripts/hot-sync.sh` when Ground Truth drifted, then `cat wiki/hot.md` (STDOUT becomes startup context). Also clears stale wiki locks. Matcher: `startup\|resume`. Command type only — `SessionStart` has no conversation yet, so a `prompt` hook has nowhere to inject and errors. |
 | `PostCompact` | prompt | Re-loads `wiki/hot.md` after context compaction. Hook-injected context does NOT survive compaction (only `CLAUDE.md` does). |
-| `PostToolUse` | command | Auto-commits any wiki/ or .raw/ changes after Write or Edit tool calls. Guarded by `[ -d .git ]` and wiki-lock. |
+| `PostToolUse` | command | Runs `scripts/auto-commit.sh` to auto-commit `wiki/`, `.raw/`, and `.vault-meta/` changes after Write or Edit calls (pathspec-scoped, opt-out via `.vault-meta/auto-commit.disabled`, deferred when `wiki-lock.sh` holds locks). |
 | `Stop` | command | If `wiki/` changed, runs `scripts/hot-sync.sh` (deterministic). No LLM "please update hot.md" prompt. |
 
 ## Cursor Events (`cursor-hooks.json`)
@@ -20,8 +20,8 @@ Cursor doesn't support prompt-injection hooks; the equivalent guidance is folded
 
 | Event | Purpose | Maps from |
 |---|---|---|
-| `sessionStart` | `hot-sync` (if drifted) then `cat wiki/hot.md` | Claude `SessionStart` |
-| `afterFileEdit` | Auto-commits wiki/.raw/.vault-meta changes | Claude `PostToolUse` |
+| `sessionStart` | `hot-sync` (if drifted), `cat wiki/hot.md`, then clears stale wiki locks | Claude `SessionStart` |
+| `afterFileEdit` | Runs `scripts/auto-commit.sh` (same guards as Claude `PostToolUse`) | Claude `PostToolUse` |
 | `stop` | `hot-sync` when wiki/ has uncommitted changes | Claude `Stop` |
 
 Note: per [forum.cursor.com](https://forum.cursor.com/t/cursor-cli-doesnt-send-all-events-defined-in-hooks/148316), `stop` fires in the Cursor IDE but is not reliably emitted in cloud agents. Acceptable for v1; the always-applied rule covers end-of-session behavior in environments where the hook doesn't fire.
