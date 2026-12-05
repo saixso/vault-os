@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""test_hooks_schema.py — hermetic schema tests for the plugin hook configs.
+"""test_hooks_schema.py — hermetic schema and safety tests for plugin hook configs.
 
-Guards hooks/hooks.json and hooks/cursor-hooks.json against the class of bug
-found in v2.4.1: a `"type": "prompt"` entry on `SessionStart`. SessionStart
-fires before any conversation exists, so a prompt hook has no injection target.
-It did nothing and raised a hook error on every session open.
+Guards hooks/hooks.json and hooks/cursor-hooks.json against recurring hook bugs:
+  - v2.4.1: `"type": "prompt"` on `SessionStart` (no conversation yet -> error).
+  - B1+H1 (d2f9d35): unscoped `git diff --cached`/`git commit` sweeping unrelated
+    staged files into `"wiki: auto-commit"` (fixed in hooks.json, missed in
+    cursor-hooks.json).
+  - H3 (7120970) & H4+S2 (3eb7ce6): missing wiki-lock deferral, missing
+    `.vault-meta/auto-commit.disabled` opt-out, and missing `clear-stale` reaper
+    in cursor-hooks.json due to duplicated inline commands.
 
 Checks:
   1. Both files are valid JSON with the expected top-level shape.
@@ -14,15 +18,23 @@ Checks:
   5. SessionStart matcher tokens are valid.
   6. Every command hook is syntactically valid shell (`bash -n`).
   7. Cursor hooks carry commands only (Cursor cannot inject prompts).
-  8. The hot-cache restore command hook still exists.
+  8. Claude SessionStart and Cursor sessionStart stay in parity (hot-sync,
+     cat wiki/hot.md, wiki-lock clear-stale).
+  9. Claude PostToolUse and Cursor afterFileEdit both delegate to
+     scripts/auto-commit.sh and pass behavioral git-sandbox safety checks
+     (pathspec scoping, opt-out gate, lock deferral, lock-failure logging).
 
-No network, no LLM. Pure stdlib plus bash.
+No network, no LLM. Pure stdlib plus bash + git.
 
 Usage:
   python3 tests/test_hooks_schema.py
 """
 import json
+import os
+import shutil
+import stat
 import subprocess
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -188,6 +200,154 @@ def test_cursor_hooks_are_commands_only():
             )
             assert_eq(f"cursor {event}[{i}] command parses as shell",
                       0, proc.returncode)
+    return cfg
+
+
+# ─── Claude/Cursor parity & behavioral safety ────────────────────────────────
+def _claude_event_commands(cfg, event):
+    return [
+        hook["command"]
+        for ev, _, _, hook in iter_claude_hooks(cfg)
+        if ev == event and hook.get("type") == "command"
+    ]
+
+
+def _cursor_event_commands(cfg, event):
+    return [h["command"] for h in cfg["hooks"].get(event, []) if "command" in h]
+
+
+def test_session_start_parity(claude_cfg, cursor_cfg):
+    required = [
+        ("scripts/hot-sync.sh", "hot-sync refresh"),
+        ("wiki/hot.md", "hot-cache restore"),
+        ("scripts/wiki-lock.sh clear-stale", "stale-lock reaper (H4)"),
+    ]
+    for label, cmds in (
+        ("Claude SessionStart", _claude_event_commands(claude_cfg, "SessionStart")),
+        ("Cursor sessionStart", _cursor_event_commands(cursor_cfg, "sessionStart")),
+    ):
+        joined = "\n".join(cmds)
+        for token, desc in required:
+            assert_true(
+                f"{label} includes {desc}",
+                token in joined,
+                f"missing '{token}' — keep hooks/hooks.json and hooks/cursor-hooks.json in parity",
+            )
+
+
+def test_auto_commit_single_sourced(claude_cfg, cursor_cfg):
+    for label, cmds in (
+        ("Claude PostToolUse", _claude_event_commands(claude_cfg, "PostToolUse")),
+        ("Cursor afterFileEdit", _cursor_event_commands(cursor_cfg, "afterFileEdit")),
+    ):
+        assert_true(
+            f"{label} delegates to scripts/auto-commit.sh",
+            any("scripts/auto-commit.sh" in c for c in cmds),
+            "route auto-commit through scripts/auto-commit.sh instead of duplicating inline git commands",
+        )
+
+
+def _git(cwd, *args):
+    return subprocess.run(
+        ["git", *args], cwd=cwd, text=True, capture_output=True, check=True,
+    ).stdout.strip()
+
+
+def _init_sandbox():
+    sandbox = Path(tempfile.mkdtemp(prefix="hooks-test-"))
+    (sandbox / "wiki").mkdir()
+    (sandbox / ".raw").mkdir()
+    (sandbox / ".vault-meta" / "locks").mkdir(parents=True)
+    (sandbox / "scripts").mkdir()
+    for name in ("auto-commit.sh", "wiki-lock.sh"):
+        src = ROOT / "scripts" / name
+        if src.is_file():
+            dst = sandbox / "scripts" / name
+            shutil.copy2(src, dst)
+            dst.chmod(dst.stat().st_mode | stat.S_IXUSR)
+    shutil.copy2(ROOT / ".gitignore", sandbox / ".gitignore")
+    (sandbox / "wiki" / "page.md").write_text("initial\n", encoding="utf-8")
+    (sandbox / ".raw" / ".gitkeep").write_text("", encoding="utf-8")
+    (sandbox / ".vault-meta" / ".gitkeep").write_text("", encoding="utf-8")
+    (sandbox / "UNRELATED.md").write_text("v1\n", encoding="utf-8")
+    _git(sandbox, "init", "-q")
+    _git(sandbox, "config", "user.email", "test@example.com")
+    _git(sandbox, "config", "user.name", "Test")
+    _git(sandbox, "add", "-A")
+    _git(sandbox, "commit", "-qm", "seed")
+    return sandbox
+
+
+def _run_hook(sandbox, cmd):
+    env = dict(os.environ)
+    env["VAULT_OS_VAULT_ROOT"] = str(sandbox)
+    env.pop("WIKI_LOCK_VAULT", None)
+    return subprocess.run(["bash", "-c", cmd], cwd=sandbox, env=env, text=True, capture_output=True)
+
+
+def test_auto_commit_behavior(claude_cfg, cursor_cfg):
+    targets = [
+        ("Claude PostToolUse", _claude_event_commands(claude_cfg, "PostToolUse")[0]),
+        ("Cursor afterFileEdit", _cursor_event_commands(cursor_cfg, "afterFileEdit")[0]),
+    ]
+    for label, cmd in targets:
+        sandbox = _init_sandbox()
+        try:
+            # 1. B1+H1: unrelated staged file alone must NOT trigger a commit.
+            head0 = _git(sandbox, "rev-parse", "HEAD")
+            (sandbox / "UNRELATED.md").write_text("staged-only\n", encoding="utf-8")
+            _git(sandbox, "add", "UNRELATED.md")
+            _run_hook(sandbox, cmd)
+            assert_eq(f"{label}: unrelated staged file alone does not trigger auto-commit",
+                      head0, _git(sandbox, "rev-parse", "HEAD"))
+
+            # 2. B1+H1: wiki edit commits ONLY wiki/ and keeps UNRELATED.md staged.
+            (sandbox / "wiki" / "page.md").write_text("edit-1\n", encoding="utf-8")
+            _run_hook(sandbox, cmd)
+            head1 = _git(sandbox, "rev-parse", "HEAD")
+            assert_true(f"{label}: wiki edit creates auto-commit", head1 != head0)
+            committed = _git(sandbox, "show", "--name-only", "--format=", "HEAD").splitlines()
+            assert_eq(f"{label}: auto-commit contains only wiki/page.md (B1+H1)",
+                      ["wiki/page.md"], committed)
+            still_staged = _git(sandbox, "diff", "--cached", "--name-only").splitlines()
+            assert_eq(f"{label}: UNRELATED.md remains staged untouched",
+                      ["UNRELATED.md"], still_staged)
+
+            # 3. S2: .vault-meta/auto-commit.disabled suppresses auto-commit.
+            (sandbox / ".vault-meta" / "auto-commit.disabled").write_text("", encoding="utf-8")
+            (sandbox / "wiki" / "page.md").write_text("edit-while-disabled\n", encoding="utf-8")
+            _run_hook(sandbox, cmd)
+            assert_eq(f"{label}: auto-commit.disabled opt-out suppresses commit (S2)",
+                      head1, _git(sandbox, "rev-parse", "HEAD"))
+            (sandbox / ".vault-meta" / "auto-commit.disabled").unlink()
+
+            # 4. H3: active wiki-lock defers auto-commit until released.
+            lock_env = dict(os.environ, VAULT_OS_VAULT_ROOT=str(sandbox))
+            lock_env.pop("WIKI_LOCK_VAULT", None)
+            subprocess.run(["bash", "scripts/wiki-lock.sh", "acquire", "wiki/page.md"],
+                           cwd=sandbox, env=lock_env, check=True, capture_output=True)
+            _run_hook(sandbox, cmd)
+            assert_eq(f"{label}: active wiki-lock defers auto-commit (H3)",
+                      head1, _git(sandbox, "rev-parse", "HEAD"))
+            subprocess.run(["bash", "scripts/wiki-lock.sh", "release", "wiki/page.md"],
+                           cwd=sandbox, env=lock_env, check=True, capture_output=True)
+            _run_hook(sandbox, cmd)
+            head2 = _git(sandbox, "rev-parse", "HEAD")
+            assert_true(f"{label}: commit resumes after lock release", head2 != head1)
+
+            # 5. H3: wiki-lock list failure defers auto-commit and logs to hook.log.
+            broken_lock = sandbox / "scripts" / "wiki-lock.sh"
+            broken_lock.write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
+            broken_lock.chmod(0o755)
+            (sandbox / "wiki" / "page.md").write_text("edit-with-broken-lock\n", encoding="utf-8")
+            _run_hook(sandbox, cmd)
+            assert_eq(f"{label}: broken wiki-lock defers auto-commit (H3)",
+                      head2, _git(sandbox, "rev-parse", "HEAD"))
+            hook_log = sandbox / ".vault-meta" / "hook.log"
+            assert_true(f"{label}: broken wiki-lock logs to .vault-meta/hook.log",
+                        hook_log.is_file() and "wiki-lock list failed" in hook_log.read_text(encoding="utf-8"))
+        finally:
+            shutil.rmtree(sandbox, ignore_errors=True)
 
 
 def main():
@@ -199,7 +359,10 @@ def main():
     test_session_start_matchers(cfg)
     test_command_hooks_parse_as_shell(cfg)
     test_hot_cache_restore_present(cfg)
-    test_cursor_hooks_are_commands_only()
+    cursor_cfg = test_cursor_hooks_are_commands_only()
+    test_session_start_parity(cfg, cursor_cfg)
+    test_auto_commit_single_sourced(cfg, cursor_cfg)
+    test_auto_commit_behavior(cfg, cursor_cfg)
     print("\nAll hook schema tests passed.")
 
 
