@@ -35,9 +35,9 @@ Push to `saixso/vault-os` on GitHub — the marketplace serves from this repo.
 
 ## Release Checklist
 
-1. Bump version in `.claude-plugin/plugin.json` and `.cursor-plugin/plugin.json`
-2. Test locally
-3. Update `CHANGELOG.md`
+1. Bump version in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, `.cursor-plugin/marketplace.json`, and `CITATION.cff`
+2. Update `CHANGELOG.md`
+3. Test locally (`make test`, including `make test-manifests`)
 4. Push / merge to `main`
 5. Verify marketplace serves the update
 

@@ -9,8 +9,8 @@ authors:
 repository-code: 'https://github.com/saixso/vault-os'
 url: 'https://github.com/saixso/vault-os'
 license: MIT
-version: 2.6.0
-date-released: '2026-11-23'
+version: 2.7.0
+date-released: '2026-11-27'
 keywords:
   - obsidian
   - claude-code

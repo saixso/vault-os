@@ -24,7 +24,7 @@ Commit all pending changes to `main`, bump the plugin version, push to origin, a
 1. **Check branch.** If not on `main`, ask the user whether to merge current branch into main first or switch.
 2. **Check for changes.** Run `git status`. If nothing to commit, say so and stop.
 3. **Show preview.** List all files that will be committed. Skip any matching `.env*`, `credentials*`, `*.key`, `*.pem`.
-4. **Bump version.** Read `.claude-plugin/plugin.json`, increment the patch version (e.g., `2.0.1` → `2.0.2`). Stage the bumped file.
+4. **Bump version.** Read `.claude-plugin/plugin.json`, increment the patch version (e.g., `2.0.1` → `2.0.2`), and update the version in all release surfaces: `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` (`metadata.version` and `plugins[0].version`), `.cursor-plugin/plugin.json`, `.cursor-plugin/marketplace.json` (`metadata.version` and `plugins[0].version`), `CITATION.cff`, and the top released heading in `CHANGELOG.md`. Run `make test-manifests` to verify parity, then stage the bumped files.
 5. **Commit.** Stage all changed/new files (excluding secrets). Commit with the provided message or auto-generate one like `publish: <summary of changes>`.
 6. **Push.** `git push origin main`.
 7. **Report.** Show: version number, commit hash, file list, and confirm "Live on marketplace."

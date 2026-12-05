@@ -116,9 +116,13 @@ jobs:
           print("All agents have tools declared.")
           PYEOF
 
-      - name: Validate plugin.json + marketplace.json
+      - name: Validate plugin.json + marketplace.json + release parity
         run: |
           python3 -c "import json; json.load(open('.claude-plugin/plugin.json'))"
           python3 -c "import json; json.load(open('.claude-plugin/marketplace.json'))"
+          python3 -c "import json; json.load(open('.cursor-plugin/plugin.json'))"
+          python3 -c "import json; json.load(open('.cursor-plugin/marketplace.json'))"
           python3 -c "import json; json.load(open('hooks/hooks.json'))"
-          echo "All plugin manifests are valid JSON."
+          python3 -c "import json; json.load(open('hooks/cursor-hooks.json'))"
+          python3 tests/test_manifests.py
+          echo "All plugin manifests and release surfaces are valid and in sync."

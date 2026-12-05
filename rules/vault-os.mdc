@@ -41,6 +41,7 @@ A Cursor plugin and Obsidian vault that builds persistent, compounding knowledge
 | `obsidian-bases` | Obsidian Bases (.base files) |
 | `planner` | Daily, weekly, monthly notes from calendar, meetings, mail; routes to `daily-planner`, `weekly-planner`, `monthly-planner` |
 | `bets` | Bets with KPIs, scored by `scripts/bets.py` into a Bet Radar note (status, follow-ups, delivery vs outcome) |
+| `vault-map` | Strategy-game map of the vault via `scripts/vault-map/build.py` (territories, roads, unexplored routes, fog) |
 
 ## Critical Conventions
 

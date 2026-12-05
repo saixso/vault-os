@@ -11,7 +11,7 @@
     {
       "name": "vault-os",
       "source": ".",
-      "description": "Persistent, compounding Obsidian wiki vault for AI agents. Skills for ingest, query, lint, teams, and hot-sync.",
+      "description": "Persistent, compounding Obsidian wiki vault for AI agents. Skills for ingest, query, lint, and hot-sync.",
       "version": "2.7.0",
       "author": {
         "name": "saixso",
