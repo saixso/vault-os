@@ -48,6 +48,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _frontmatter import read_frontmatter  # noqa: E402
 from planner import FIELD_RE, TASK_RE, fields, has_tag, set_frontmatter  # noqa: E402
 
 BETS_DIR = "bets"
@@ -131,28 +132,6 @@ def _write(path: str, text: str) -> None:
 
 
 # ---------- frontmatter ----------
-
-def read_frontmatter(text: str) -> dict:
-    """Flat `key: value` frontmatter. List items and nested keys are skipped."""
-    if not text.startswith("---\n") or "\n---" not in text[3:]:
-        return {}
-    head = text[4:].split("\n---", 1)[0]
-    out = {}
-    for line in head.split("\n"):
-        m = re.match(r"^([A-Za-z_][\w-]*):\s*(.*)$", line)
-        if not m:
-            continue
-        val = m.group(2).strip()
-        if len(val) >= 2 and val[0] == val[-1] == '"':
-            try:
-                val = json.loads(val)
-            except ValueError:
-                val = val[1:-1]
-        elif len(val) >= 2 and val[0] == val[-1] == "'":
-            val = val[1:-1].replace("''", "'")
-        out[m.group(1)] = val
-    return out
-
 
 def yaml_value(val) -> str:
     """A scalar that stays a plain string in YAML: quote it when it would not."""

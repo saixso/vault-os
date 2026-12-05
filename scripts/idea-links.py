@@ -53,6 +53,11 @@ import sys
 from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _frontmatter import parse_frontmatter
+
 DEFAULT_EXCLUDE = ["reviews", "templates", "_templates", "raw", ".raw", "assets", "node_modules", "dashboards"]
 DEFAULT_IDEAS_DIR = "ideas"
 PREFIX_RE = re.compile(r"^(idea|problem|bet|moc|pitch|concept)\s*[-_:]\s*", re.I)
@@ -64,7 +69,6 @@ STOP = set(
     "per vs get got make need needs should would could do does done just like also only than very over out about after before "
     "each every some other first take see give right part based during end build start put tell try ship move often runs".split()
 )
-FIELD_RE = re.compile(r"^(\w[\w-]*):\s*(.*)$")
 LINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
 MAX_NGRAM = 8
 
@@ -91,32 +95,6 @@ def strip_prefix(name: str) -> str:
 
 
 # ---------- reading the vault ----------
-
-def parse_frontmatter(text: str) -> tuple[dict, str]:
-    if not text.startswith("---\n"):
-        return {}, text
-    end = text.find("\n---", 4)
-    if end < 0:
-        return {}, text
-    head, body = text[4:end], text[end + 4:]
-    fm: dict = {}
-    key = None
-    for line in head.split("\n"):
-        m = FIELD_RE.match(line)
-        if m:
-            key, val = m.group(1).lower(), m.group(2).strip()
-            if val.startswith("[") and val.endswith("]"):
-                fm[key] = [v.strip().strip("'\"") for v in val[1:-1].split(",") if v.strip()]
-            elif val:
-                fm[key] = val.strip("'\"")
-            else:
-                fm[key] = []
-        elif key and line.strip().startswith("- "):
-            if not isinstance(fm.get(key), list):
-                fm[key] = [fm[key]] if fm.get(key) else []
-            fm[key].append(line.strip()[2:].strip().strip("'\""))
-    return fm, body
-
 
 def as_list(v) -> list[str]:
     if isinstance(v, list):

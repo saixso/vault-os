@@ -43,6 +43,7 @@ from pathlib import Path
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
+from _frontmatter import parse_frontmatter
 from _vault import resolve_vault_root
 
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
@@ -74,9 +75,6 @@ EXIT_CACHE_CORRUPT = 3
 EXIT_SCALE_EXCEEDED = 4
 EXIT_NO_OLLAMA = 10
 EXIT_NO_MODEL = 11
-
-FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n", re.DOTALL)
-TYPE_RE = re.compile(r"^type:\s*(\S+)", re.MULTILINE)
 
 
 def log(msg: str) -> None:
@@ -132,19 +130,6 @@ def detect_model(url: str, model: str) -> bool:
         if isinstance(name, str) and (name == model or name.startswith(f"{model}:")):
             return True
     return False
-
-
-def parse_frontmatter(text: str) -> tuple[dict, str]:
-    m = FRONTMATTER_RE.match(text)
-    if not m:
-        return {}, text
-    fm_raw = m.group(1)
-    body = text[m.end():]
-    fm: dict = {}
-    tm = TYPE_RE.search(fm_raw)
-    if tm:
-        fm["type"] = tm.group(1).strip().strip('"').strip("'")
-    return fm, body
 
 
 def body_hash(body: str, model: str) -> str:

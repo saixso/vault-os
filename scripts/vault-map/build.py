@@ -44,6 +44,11 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+_SCRIPTS_DIR = os.path.dirname(HERE)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _frontmatter import parse_frontmatter
+
 TEMPLATE = os.path.join(HERE, "map.html")
 DATA_MARK = "/*VAULT_MAP_DATA*/null"
 
@@ -80,7 +85,6 @@ DEFAULTS = {
 
 LINK_FIELDS = ("related", "solves", "ideas", "from_ideas", "became_bet", "problems", "bets", "up", "parent")
 LINK_RE = re.compile(r"\[\[([^\]|#^]+)")
-KEY_RE = re.compile(r"^([A-Za-z_][\w-]*):\s*(.*)$")
 MONTH_RE = re.compile(r"^(\d{4})-(\d{2})")
 FINISHED = {"hit", "partial", "missed"}
 BUILT = {"on-time", "late"}
@@ -113,35 +117,6 @@ def load_config(vault: str, path: str | None) -> dict:
 
 
 # ---------- reading notes ----------
-
-def parse_frontmatter(text: str) -> tuple[dict, str]:
-    """Flat YAML frontmatter: scalars, inline [a, b] lists and `- item` lists."""
-    if not text.startswith("---\n"):
-        return {}, text
-    end = text.find("\n---", 4)
-    if end < 0:
-        return {}, text
-    head, body = text[4:end], text[end + 4:]
-    fm: dict = {}
-    key = None
-    for line in head.split("\n"):
-        m = KEY_RE.match(line)
-        if m:
-            key, val = m.group(1).lower(), m.group(2).strip()
-            if val.startswith("[") and val.endswith("]") and not val.startswith("[["):
-                fm[key] = [v.strip().strip("'\"") for v in val[1:-1].split(",") if v.strip()]
-            elif val:
-                fm[key] = val.strip("'\"")
-            else:
-                fm[key] = []
-        elif key and line.strip().startswith("- "):
-            if not isinstance(fm.get(key), list):
-                fm[key] = [fm[key]] if fm.get(key) else []
-            fm[key].append(line.strip()[2:].strip().strip("'\""))
-        elif line.strip() and not line.startswith((" ", "\t")):
-            key = None
-    return fm, body
-
 
 def as_list(v) -> list[str]:
     if isinstance(v, list):
