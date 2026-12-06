@@ -30,6 +30,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 mkdir -p "$TMP/scripts" "$TMP/wiki"
 cp "$ALLOC" "$TMP/scripts/allocate-address.sh"
+cp "$VAULT_ROOT/scripts/_vault-root.sh" "$TMP/scripts/_vault-root.sh"
 chmod +x "$TMP/scripts/allocate-address.sh"
 cd "$TMP"
 

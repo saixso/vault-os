@@ -41,7 +41,12 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-VAULT_ROOT = Path(__file__).resolve().parent.parent
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _vault import resolve_vault_root
+
+VAULT_ROOT = resolve_vault_root(__file__)
 WIKI_DIR = VAULT_ROOT / "wiki"
 HOT_PATH = WIKI_DIR / "hot.md"
 INDEX_PATH = WIKI_DIR / "index.md"

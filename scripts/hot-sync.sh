@@ -38,16 +38,28 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# shellcheck source=scripts/_vault-root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_vault-root.sh"
+PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 if [ -z "$VAULT_ROOT" ]; then
-  VAULT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  VAULT_ROOT="$(resolve_vault_root "${BASH_SOURCE[0]}")"
 else
   VAULT_ROOT="$(cd "$VAULT_ROOT" && pwd)"
 fi
 
 WIKI_DIR="${VAULT_ROOT}/wiki"
 HOT_FILE="${WIKI_DIR}/hot.md"
-PLUGIN_JSON="${VAULT_ROOT}/.claude-plugin/plugin.json"
-SKILLS_DIR="${VAULT_ROOT}/skills"
+if [ -f "${VAULT_ROOT}/.claude-plugin/plugin.json" ]; then
+  PLUGIN_JSON="${VAULT_ROOT}/.claude-plugin/plugin.json"
+else
+  PLUGIN_JSON="${PLUGIN_ROOT}/.claude-plugin/plugin.json"
+fi
+if [ -d "${VAULT_ROOT}/skills" ]; then
+  SKILLS_DIR="${VAULT_ROOT}/skills"
+else
+  SKILLS_DIR="${PLUGIN_ROOT}/skills"
+fi
 LOG_FILE="${WIKI_DIR}/log.md"
 META_DIR="${VAULT_ROOT}/.vault-meta"
 FP_FILE="${META_DIR}/hot-sync.sha"
