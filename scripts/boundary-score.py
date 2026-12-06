@@ -46,7 +46,13 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-VAULT_ROOT = Path(__file__).resolve().parent.parent
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _frontmatter import parse_frontmatter
+from _vault import resolve_vault_root
+
+VAULT_ROOT = resolve_vault_root(__file__)
 WIKI_DIR = VAULT_ROOT / "wiki"
 
 EXCLUDE_TYPES = {"meta", "fold"}
@@ -69,11 +75,6 @@ MAX_BODY_BYTES = 256 * 1024
 # code blocks (4+ spaces) are NOT filtered; in Obsidian usage, indented
 # bullets commonly contain wikilinks and should count as edges.
 
-FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n", re.DOTALL)
-TYPE_RE = re.compile(r"^type:\s*(\S+)", re.MULTILINE)
-UPDATED_RE = re.compile(r"^updated:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})", re.MULTILINE)
-CREATED_RE = re.compile(r"^created:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})", re.MULTILINE)
-TITLE_RE = re.compile(r'^title:\s*"?([^"\n]+?)"?\s*$', re.MULTILINE)
 # Obsidian wikilinks: [[Target]] or [[Target|Alias]] or [[Target#Heading]]
 WIKILINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]")
 
@@ -83,21 +84,6 @@ EXIT_USAGE = 2
 
 def log(msg: str) -> None:
     print(msg, file=sys.stderr)
-
-
-def parse_frontmatter(text: str) -> tuple[dict, str]:
-    m = FRONTMATTER_RE.match(text)
-    if not m:
-        return {}, text
-    fm_raw = m.group(1)
-    body = text[m.end():]
-    fm: dict = {}
-    for key, regex in (("type", TYPE_RE), ("updated", UPDATED_RE),
-                       ("created", CREATED_RE), ("title", TITLE_RE)):
-        tm = regex.search(fm_raw)
-        if tm:
-            fm[key] = tm.group(1).strip().strip('"').strip("'")
-    return fm, body
 
 
 def included(path: Path, fm: dict) -> bool:
@@ -124,7 +110,7 @@ def days_since(date_str: str | None) -> float:
     if not date_str:
         return 10_000.0
     try:
-        d = date.fromisoformat(date_str)
+        d = date.fromisoformat(str(date_str).strip()[:10])
     except ValueError:
         return 10_000.0
     delta = (date.today() - d).days

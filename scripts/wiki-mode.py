@@ -36,7 +36,13 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-VAULT_ROOT = Path(__file__).resolve().parent.parent
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _vault import plugin_root, resolve_vault_root
+
+PLUGIN_ROOT = plugin_root(__file__)
+VAULT_ROOT = resolve_vault_root(__file__)
 META_DIR = VAULT_ROOT / ".vault-meta"
 MODE_PATH = META_DIR / "mode.json"
 
@@ -237,12 +243,12 @@ def main():
         return 0
 
     if args.cmd == "templates":
-        templates_dir = VAULT_ROOT / "skills" / "wiki-mode" / "templates"
+        templates_dir = PLUGIN_ROOT / "skills" / "wiki-mode" / "templates"
         if not templates_dir.is_dir():
             print(f"ERR: templates dir missing: {templates_dir}", file=sys.stderr)
             return 2
         for f in sorted(templates_dir.rglob("*.md")):
-            print(str(f.relative_to(VAULT_ROOT)))
+            print(str(f.relative_to(PLUGIN_ROOT)))
         return 0
 
     return 2

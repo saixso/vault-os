@@ -3,7 +3,7 @@
 
 .PHONY: test test-address test-tiling test-boundary test-bm25 test-retrieve \
         test-lock test-concurrent test-mode test-contextual test-hot-sync \
-        test-hooks test-manifests test-planner test-bets test-idea-links test-vault-map \
+        test-hooks test-manifests test-vault-root test-frontmatter test-planner test-bets test-idea-links test-vault-map \
         setup-dragonscale setup-retrieve setup-mode clean-test-state help
 
 help:
@@ -21,6 +21,8 @@ help:
 	@echo "  make test-hot-sync    scripts/hot-sync.sh tests (shell, hermetic)"
 	@echo "  make test-hooks       hooks/*.json schema tests (python, hermetic)"
 	@echo "  make test-manifests   plugin/marketplace/CITATION/AGENTS parity tests (python, hermetic)"
+	@echo "  make test-vault-root  shared VAULT_ROOT resolution tests (python, hermetic)"
+	@echo "  make test-frontmatter shared frontmatter parser tests (python, hermetic)"
 	@echo "  make test-planner     scripts/planner.py tests (python, hermetic)"
 	@echo "  make test-bets        scripts/bets.py tests (python, hermetic)"
 	@echo "  make test-idea-links  scripts/idea-links.py tests (python, hermetic)"
@@ -30,7 +32,7 @@ help:
 	@echo "  make setup-mode       Run bin/setup-mode.sh to pick a methodology mode (opt-in v1.8)"
 	@echo "  make clean-test-state Remove runtime lockfiles and tiling/embed caches"
 
-test: test-address test-tiling test-boundary test-bm25 test-retrieve test-lock test-concurrent test-mode test-contextual test-hot-sync test-hooks test-manifests test-planner test-bets test-idea-links test-vault-map
+test: test-address test-tiling test-boundary test-bm25 test-retrieve test-lock test-concurrent test-mode test-contextual test-hot-sync test-hooks test-manifests test-vault-root test-frontmatter test-planner test-bets test-idea-links test-vault-map
 	@echo ""
 	@echo "All tests passed."
 
@@ -81,6 +83,14 @@ test-hooks:
 test-manifests:
 	@echo "=== test_manifests.py ==="
 	@python3 tests/test_manifests.py
+
+test-vault-root:
+	@echo "=== test_vault_root.py ==="
+	@python3 tests/test_vault_root.py
+
+test-frontmatter:
+	@echo "=== test_frontmatter.py ==="
+	@python3 tests/test_frontmatter.py
 
 test-planner:
 	@echo "=== test_planner.py ==="

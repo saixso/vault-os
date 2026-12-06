@@ -75,7 +75,13 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-VAULT_ROOT = Path(__file__).resolve().parent.parent
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _frontmatter import parse_frontmatter
+from _vault import resolve_vault_root
+
+VAULT_ROOT = resolve_vault_root(__file__)
 WIKI_DIR = VAULT_ROOT / "wiki"
 META_DIR = VAULT_ROOT / ".vault-meta"
 CHUNKS_DIR = META_DIR / "chunks"
@@ -105,9 +111,7 @@ EXIT_USAGE = 2
 EXIT_PAGE_MISSING = 3
 EXIT_CHUNK_DIR = 4
 
-FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n", re.DOTALL)
-ADDRESS_RE = re.compile(r"^address:\s*(c-\d{6})\s*$", re.MULTILINE)
-TITLE_RE = re.compile(r"^title:\s*['\"]?(.+?)['\"]?\s*$", re.MULTILINE)
+ADDRESS_RE = re.compile(r"^c-\d{6}$")
 
 
 def log(msg):
@@ -122,21 +126,6 @@ def read_page(path):
     if not path.is_file():
         raise SystemExit(EXIT_PAGE_MISSING)
     return path.read_text(encoding="utf-8", errors="replace")
-
-
-def parse_frontmatter(body):
-    m = FRONTMATTER_RE.match(body)
-    if not m:
-        return {}, body
-    fm_text = m.group(1)
-    rest = body[m.end():]
-    addr_m = ADDRESS_RE.search(fm_text)
-    title_m = TITLE_RE.search(fm_text)
-    return {
-        "address": addr_m.group(1) if addr_m else None,
-        "title": title_m.group(1) if title_m else None,
-        "raw": fm_text,
-    }, rest
 
 
 def derive_synthetic_address(page_path):
@@ -346,7 +335,8 @@ def process_page(page_path, force_synthetic=False, rebuild=False, peek=False,
                  allow_egress=False, progress_label=""):
     body = read_page(page_path)
     fm, content = parse_frontmatter(body)
-    address = fm.get("address") or derive_synthetic_address(page_path)
+    raw_addr = fm.get("address")
+    address = raw_addr if isinstance(raw_addr, str) and ADDRESS_RE.match(raw_addr) else derive_synthetic_address(page_path)
     page_body_hash = sha256(body)
 
     chunk_dir = CHUNKS_DIR / address

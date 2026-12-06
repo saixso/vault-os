@@ -22,7 +22,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-VAULT_ROOT = Path(__file__).resolve().parent.parent
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _vault import plugin_root, resolve_vault_root
+
+PLUGIN_ROOT = plugin_root(__file__)
+VAULT_ROOT = resolve_vault_root(__file__)
 CORPUS = VAULT_ROOT / "wiki" / "meta" / "retrieval-benchmark-v1.7.md"
 
 
@@ -70,7 +76,7 @@ def run_v17(query, top_k=5):
     """Returns ordered list of page_paths from v1.7 retrieve.py."""
     try:
         result = subprocess.run(
-            ["python3", str(VAULT_ROOT / "scripts" / "retrieve.py"),
+            ["python3", str(PLUGIN_ROOT / "scripts" / "retrieve.py"),
              query, "--top", str(top_k)],
             capture_output=True, text=True, timeout=60, check=False,
         )
@@ -86,7 +92,7 @@ def run_v16(query, top_k=5):
     """Returns ordered list of page_paths from v1.6 baseline-v16.py."""
     try:
         result = subprocess.run(
-            ["python3", str(VAULT_ROOT / "scripts" / "baseline-v16.py"),
+            ["python3", str(PLUGIN_ROOT / "scripts" / "baseline-v16.py"),
              query, "--top", str(top_k), "--json"],
             capture_output=True, text=True, timeout=30, check=False,
         )

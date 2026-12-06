@@ -19,18 +19,10 @@
 
 set -euo pipefail
 
-# Vault root resolution (v2.4.1): see wiki-lock.sh — script may live in the
-# plugin cache, where script-relative ../ is not the vault.
-resolve_vault_root() {
-  if [ -n "${VAULT_OS_VAULT_ROOT:-}" ]; then
-    printf '%s' "$VAULT_OS_VAULT_ROOT"
-  elif [ -d "$PWD/wiki" ] || [ -d "$PWD/.obsidian" ] || [ -d "$PWD/.vault-meta" ]; then
-    printf '%s' "$PWD"
-  else
-    cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd
-  fi
-}
-VAULT_ROOT="$(resolve_vault_root)"
+# Vault root resolution (shared across scripts; see scripts/_vault-root.sh).
+# shellcheck source=scripts/_vault-root.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_vault-root.sh"
+VAULT_ROOT="$(resolve_vault_root "${BASH_SOURCE[0]}")"
 COUNTER_FILE="${VAULT_ROOT}/.vault-meta/address-counter.txt"
 LOCK_FILE="${VAULT_ROOT}/.vault-meta/.address.lock"
 WIKI_DIR="${VAULT_ROOT}/wiki"
