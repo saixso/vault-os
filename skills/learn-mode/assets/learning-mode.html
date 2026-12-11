@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learning mode: TOPIC TITLE</title>
+<meta name="claude:search" content="A phone-friendly learning mode for a few ideas on TOPIC. Each idea has four steps: predict and learn, a short quiz, a linking exercise that asks for your own connections before revealing related vault notes and the new idea they suggest, and flashcards to keep. A Review view runs kept flashcards on a spaced-repetition schedule. Like a study app or Anki-style deck.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study, calm and direct
+   IDEA a deck of index cards worked one at a time, with a coach's prompts
+   PICTURE the active card itself, large, with its stage strip
+   COLOUR sky band #4fb3e8, white cards, ink #10223a, orange #ff7a1a for answers and actions
+   TYPE Outfit for titles, Inter for text
+   LAYOUT band with title and idea chips, then stage tabs and one card column (max 720px); same order on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#eef6fb,#0b1726);--sky:light-dark(#4fb3e8,#123a5c);--card:light-dark(#fff,#13233a);--ink:light-dark(#10223a,#e8f1f8);--mute:light-dark(#4a5d74,#9fb3c8);--line:light-dark(#d5e3ee,#24405e);--or:#ff7a1a;--orsoft:light-dark(#fff1e6,#3a2412);--ok:light-dark(#11795a,#5fd3a6);--bad:light-dark(#b42318,#ff8a80);--tint:light-dark(#f3f8fc,#0f1d31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.band{background:var(--sky);color:light-dark(#10223a,#e8f1f8);padding:22px max(16px,env(safe-area-inset-left,0px)) 0}
+.wrap{max-width:720px;margin:0 auto}
+.band h1{font-size:clamp(28px,6vw,40px)}
+.band p{margin:6px 0 14px;font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;scroll-snap-type:x mandatory}
+.chip{flex:none;scroll-snap-align:start;border:0;border-radius:22px;padding:10px 14px;min-height:44px;font:600 14px Inter,sans-serif;background:light-dark(#ffffffb3,#0b1726b3);color:inherit;cursor:pointer;display:flex;gap:8px;align-items:center}
+.chip[aria-current=true]{background:var(--ink);color:var(--bg)}
+.chip i{font-style:normal;font-size:12px;opacity:.8}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--line);padding:4px;border-radius:14px;margin:16px 0}
+.tab{border:0;border-radius:10px;min-height:44px;font:600 15px Inter,sans-serif;background:transparent;color:var(--ink);cursor:pointer}
+.tab[aria-selected=true]{background:var(--card);box-shadow:0 1px 2px #0002}
+.tab b{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-left:6px;vertical-align:middle}
+main{padding:0 max(16px,env(safe-area-inset-left,0px)) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,28px);margin-bottom:16px}
+.card h2{font-size:clamp(24px,5vw,32px);margin-bottom:10px}
+.k{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 6px}
+.lead{font-size:18px;line-height:1.5}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opt{text-align:left;border:1.5px solid var(--line);background:var(--tint);color:var(--ink);border-radius:12px;padding:12px 14px;min-height:48px;font:16px/1.4 Inter,sans-serif;cursor:pointer}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
+.why{background:var(--orsoft);border-radius:12px;padding:12px 14px;margin:10px 0}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44px;list-style-position:inside}
+details p{margin:0 0 12px;color:var(--mute)}
+blockquote{margin:16px 0 0;padding-left:14px;border-left:3px solid var(--or);font-style:italic}
+.btn{border:0;border-radius:12px;min-height:48px;padding:12px 18px;font:600 16px Inter,sans-serif;background:var(--or);color:#1a0c00;cursor:pointer}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+textarea{width:100%;min-height:84px;font:16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--tint);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.note{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;background:var(--tint)}
+.note h3{font-size:19px;margin-bottom:4px}
+.note .g{color:var(--mute);margin:0 0 8px}
+.tog{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:44px;padding:8px 14px;font:600 15px Inter,sans-serif;cursor:pointer}
+.tog[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.idea{background:var(--ink);color:var(--bg);border-radius:14px;padding:16px;margin:14px 0}
+.idea .k{color:inherit;opacity:.75}
+.fc{display:block;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:14px;padding:16px;background:var(--tint);color:var(--ink);font:16px/1.45 Inter,sans-serif;cursor:pointer;min-height:96px}
+.fc strong{display:block;font:600 18px Outfit,Inter,sans-serif;margin-bottom:6px}
+.fc span{color:var(--mute)}
+.fcw{margin:12px 0}
+.small{font-size:14px;color:var(--mute)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;max-height:320px;overflow:auto}
+.locked{opacity:.5}
+@media (prefers-reduced-motion:no-preference){.reveal{animation:up .25s ease-out}@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Learning mode</h1>
+<p id="sub"></p>
+<nav class="chips" id="chips" aria-label="Ideas"></nav>
+</div></header>
+<main><div class="wrap">
+<div class="tabs" role="tablist" id="tabs"></div>
+<div id="view"></div>
+<section class="card" id="sum">
+<h2>What goes to the vault</h2>
+<p class="small">Teaching stays here and is never saved to the vault. Only your takes (word for word), the links you confirmed and the flashcards you kept go into notes. When you are done, say “ingest” in the thread; Claude reads your answers from this page. Copy is a fallback.</p>
+<p class="small" id="store" aria-live="polite"></p>
+<div class="row"><button class="btn" id="copy">Copy summary</button><button class="btn ghost" id="reset">Clear my answers</button></div>
+<p class="small" id="copied" aria-live="polite"></p>
+<pre id="out"></pre>
+</section>
+</div></main>
+<script>
+/* DATA: replace with const TOPIC={...}; const C=[...]; (schema in ../SKILL.md, example in example-data.js) */
+</script>
+<script>
+{
+const K='learn-'+TOPIC.id+'-v1';
+let S={c:0,tab:'learn',d:{}};
+try{const v=JSON.parse(localStorage.getItem(K)||'null');if(v&&v.d)S=v}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(S.d[S.c])pushC(S.c)};
+const D=i=>S.d[i]||(S.d[i]={pr:null,qz:{},open:{},rate:{},link:{mine:'',st:0,g:{},rev:{},keep:{},take:''},fc:{}});
+
+const CK='learn-mode-cards-v1';let R={};try{R=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){}
+const today=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayDiff=s=>{const [y,m,dd]=s.split('-').map(Number);const a=new Date(y,m-1,dd),b=new Date();b.setHours(0,0,0,0);return Math.round((a-b)/864e5)};
+let db=null,dbState='local',RV={id:null,show:false,n:0};
+const saveR=()=>{try{localStorage.setItem(CK,JSON.stringify(R))}catch(e){}};
+const chains={};const put=(path,val)=>{if(!db)return;chains[path]=(chains[path]||Promise.resolve()).then(()=>val===null?db.doc(path).delete():db.doc(path).set(val)).then(()=>{if(dbState!=='ok'){dbState='ok';status()}}).catch(()=>{dbState='err';status()})};
+const timers={};const later=(k,f)=>{clearTimeout(timers[k]);timers[k]=setTimeout(f,600)};
+const pushC=i=>later('c'+i,()=>put('learn/'+TOPIC.id+'-'+i,{id:TOPIC.id+'-'+i,topic:TOPIC.id,i,d:S.d[i]||null,at:Date.now()}));
+const pushCard=id=>put('cards/'+id,R[id]?{...R[id]}:null);
+function status(){const el=$('store');if(!el)return;el.textContent=dbState==='ok'?'Saved to your account: answers and the review schedule follow you across devices, and Claude can read them for ingest.':dbState==='err'?'Could not reach your account just now. Changes are kept in this browser and saved when the next change goes through.':'Saving in this browser until your account connects.'}
+// Spaced repetition (SM-2 style): Again, Hard, Good, Easy
+const GR=[['Again',0],['Hard',1],['Good',2],['Easy',3]];
+function next(c,g){const e=c.ease||2.5,iv=c.int||0;let ni,ne=e;
+ if(g===0){ni=0;ne=Math.max(1.3,e-.2)}
+ else if(g===1){ni=iv?Math.max(1,Math.round(iv*1.2)):1;ne=Math.max(1.3,e-.15)}
+ else if(g===2){ni=iv?Math.max(iv+1,Math.round(iv*e)):1;if(c.reps===1&&iv<=1)ni=3}
+ else{ni=iv?Math.max(iv+2,Math.round(iv*e*1.3)):4;ne=e+.15}
+ return {int:ni,ease:Math.round(ne*100)/100}}
+const ivl=n=>n===0?'today':n===1?'1 day':n<31?n+' days':Math.round(n/30)+' mo';
+const dueList=()=>Object.values(R).filter(c=>c.due<=today()).sort((a,b)=>(a.again||0)-(b.again||0)||(a.due<b.due?-1:a.due>b.due?1:0));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TABS=[['learn','Learn'],['quiz','Quiz'],['link','Link'],['cards','Cards']];
+const $=id=>document.getElementById(id);
+const done=(i,t)=>{const d=D(i),c=C[i];
+ if(t==='learn')return d.pr!==null;
+ if(t==='quiz')return c.qz.every((q,j)=>q.o?d.qz[j]!==undefined:!!d.rate[j]);
+ if(t==='link')return !!d.link.take.trim();
+ return c.fc.every((f,j)=>d.fc[j]);};
+const opts=(o,a,pick,act)=>'<div class="opts">'+o.map((x,j)=>{let cl='';if(pick!==undefined&&pick!==null){if(j===a)cl='right';else if(j===pick)cl='wrong'}return `<button class="opt ${cl}" data-act="${act}" data-j="${j}" ${pick!==undefined&&pick!==null?'disabled':''}>${esc(x)}</button>`}).join('')+'</div>';
+
+function learn(i){const c=C[i],d=D(i);let h=`<section class="card"><p class="k">Predict first</p><h2>${esc(c.pr.q)}</h2>${opts(c.pr.o,c.pr.a,d.pr,'pr')}`;
+ if(d.pr===null)return h+'<p class="small">Pick an answer. The lesson opens after you commit to a guess.</p></section>';
+ h+=`<div class="why reveal">${d.pr===c.pr.a?'<strong>Right.</strong> ':'<strong>Not quite.</strong> '}${esc(c.pr.w)}</div></section>
+ <section class="card reveal"><p class="k">The idea</p><h2>${esc(c.t)}</h2><p class="lead">${esc(c.p)}</p>
+ <p class="k" style="margin-top:18px">What it rests on (tap to open)</p>${c.cs.map(x=>`<details><summary>${esc(x[0])}</summary><p>${esc(x[1])}</p></details>`).join('')}
+ <p class="k" style="margin-top:18px">Everyday example</p><p>${esc(c.ex)}</p>
+ <p class="k">How ${esc(TOPIC.kind||'the source')} applies it</p><p>${esc(c.how)}</p>
+ <blockquote>“${esc(c.q)}” (${esc(TOPIC.by)})</blockquote>
+ <div class="row"><button class="btn" data-act="go" data-t="quiz">Quiz me</button></div></section>`;return h}
+
+function quiz(i){const c=C[i],d=D(i);return c.qz.map((q,j)=>{let h=`<section class="card"><p class="k">Question ${j+1} of ${c.qz.length}</p><h2 style="font-size:22px">${esc(q.q)}</h2>`;
+ if(q.o){h+=opts(q.o,q.a,d.qz[j],'qz'+j);if(d.qz[j]!==undefined)h+=`<div class="why reveal">${d.qz[j]===q.a?'<strong>Right.</strong> ':'<strong>Not quite.</strong> '}${esc(q.w)}</div>`}
+ else{h+=`<label class="small" for="op${i}_${j}">Answer in your own words, then compare.</label><textarea id="op${i}_${j}" data-in="open" data-j="${j}">${esc(d.open[j]||'')}</textarea>`;
+  if(!d.rev_open||!d.rev_open[j])h+=`<div class="row"><button class="btn" data-act="showm" data-j="${j}">Compare with a model answer</button></div>`;
+  else h+=`<div class="why reveal"><strong>One good answer:</strong> ${esc(q.m)}</div><p class="small">How close were you?</p><div class="row">${['Got it','Partly','Missed'].map(r=>`<button class="tog" data-act="rate" data-j="${j}" data-r="${r}" aria-pressed="${d.rate[j]===r}">${r}</button>`).join('')}</div>`}
+ return h+'</section>'}).join('')+(done(i,'quiz')?'<div class="row" style="margin-bottom:16px"><button class="btn" data-act="go" data-t="link">Now link it to your vault</button></div>':'')}
+
+function link(i){const c=C[i],L=D(i).link,n=c.ln.n;let h=`<section class="card"><p class="k">Your turn first</p><h2>What in your vault does this connect to, and why?</h2><p class="small">Name notes, projects or ideas from memory. Nothing is revealed until you ask.</p><label class="small" for="mine${i}">Your connections</label><textarea id="mine${i}" data-in="mine">${esc(L.mine)}</textarea>`;
+ if(L.st<1)return h+'<div class="row"><button class="btn" data-act="st" data-v="1">Show a hint</button></div></section>';
+ h+=`<div class="why reveal"><strong>Hint:</strong> ${esc(c.ln.h)}</div></section>`;
+ const shown=Math.min(Math.max(L.st-1,0),n.length);
+ for(let j=0;j<shown;j++){const x=n[j];h+=`<section class="card note reveal"><p class="k">Vault note ${j+1} of ${n.length}</p><h3>${esc(x.t)}</h3><p class="g">${esc(x.g)}</p>`;
+  if(!L.rev[j])h+=`<label class="small" for="g${i}_${j}">How do you think it connects? (optional)</label><textarea id="g${i}_${j}" data-in="g" data-j="${j}">${esc(L.g[j]||'')}</textarea><div class="row"><button class="btn" data-act="rev" data-j="${j}">Reveal the link</button></div>`;
+  else h+=`<p><strong>Why they connect.</strong> ${esc(x.y)}</p><p><strong>What it suggests.</strong> ${esc(x.i)}</p><div class="row">${[['keep','Link it'],['skip','Skip']].map(([v,l])=>`<button class="tog" data-act="keep" data-j="${j}" data-v="${v}" aria-pressed="${L.keep[j]===v}">${l}</button>`).join('')}</div>`;
+  h+='</section>'}
+ const lastRev=shown===0||L.rev[shown-1];
+ if(shown<n.length){if(lastRev)h+=`<div class="row" style="margin-bottom:16px"><button class="btn" data-act="st" data-v="${L.st+1}">Reveal ${shown?'the next':'the first'} note</button></div>`;return h}
+ if(!lastRev)return h;
+ if(L.st<n.length+2)return h+'<div class="row" style="margin-bottom:16px"><button class="btn" data-act="st" data-v="'+(n.length+2)+'">Reveal the new idea</button></div>';
+ return h+`<section class="card reveal"><div class="idea"><p class="k">The new idea from these links</p><p class="lead" style="margin:0">${esc(c.ln.e)}</p></div>
+ <p class="k">My take</p><label class="small" for="take${i}">One line in your own words: what you understand, or what you would do with it. It goes into the note exactly as written.</label><textarea id="take${i}" data-in="take">${esc(L.take)}</textarea>
+ <div class="row"><button class="btn" data-act="go" data-t="cards">Pick flashcards</button></div></section>`}
+
+function cards(i){const c=C[i],d=D(i);return `<section class="card"><p class="k">For spaced repetition</p><h2>Flashcards for the vault</h2><p class="small">Tap a card to check yourself. Kept cards go to <code>Learning/flashcards/${esc(TOPIC.id)}.md</code> as one-line question::answer cards, each linking to its note, and you review them in Obsidian with the Spaced Repetition plugin.</p>`+
+ c.fc.map((f,j)=>`<div class="fcw"><button class="fc" data-act="flip" data-j="${j}" aria-expanded="${!!(d.flip&&d.flip[j])}"><strong>${esc(f[0])}</strong>${d.flip&&d.flip[j]?`<span>${esc(f[1])}</span>`:'<span>Tap to show the answer</span>'}</button><div class="row">${[['keep','Keep'],['cut','Cut']].map(([v,l])=>`<button class="tog" data-act="fc" data-j="${j}" data-v="${v}" aria-pressed="${d.fc[j]===v}">${l}</button>`).join('')}</div></div>`).join('')+
+ (i<C.length-1?`<div class="row"><button class="btn" data-act="next">Next idea: ${esc(C[i+1].t)}</button></div>`:'')+'</section>'}
+
+
+function review(){const due=dueList(),all=Object.values(R);
+ const up=all.filter(c=>c.due>today()).sort((a,b)=>a.due<b.due?-1:1);
+ let h=`<section class="card"><p class="k">Spaced repetition</p><h2>${due.length?due.length+' card'+(due.length>1?'s':'')+' due today':'Nothing due today'}</h2><p class="small">${all.length} card${all.length===1?'':'s'} in your deck${up.length?`; next due ${dayDiff(up[0].due)===1?'tomorrow':'in '+dayDiff(up[0].due)+' days'}`:''}${RV.n?`; ${RV.n} reviewed this session`:''}. Cards you keep in each idea’s Cards step join this deck.</p></section>`;
+ if(!due.length)return h+(all.length?'':'<section class="card"><p>No cards yet. Open an idea, work through it, and keep a few cards at the end.</p></section>');
+ let c=R[RV.id];if(!c||c.due>today()){c=due[0];RV.id=c.id;RV.show=false}
+ h+=`<section class="card"><p class="k">${esc(c.from||'')}</p><button class="fc" data-act="show" aria-expanded="${RV.show}" style="min-height:180px"><strong style="font-size:22px">${esc(c.q)}</strong>${RV.show?`<span>${esc(c.a)}</span>`:'<span>Answer it in your head, then tap to check.</span>'}</button>`;
+ if(RV.show)h+=`<p class="small" style="margin-top:12px">How well did you recall it?</p><div class="tabs" style="margin:6px 0 0">${GR.map(([l,g])=>`<button class="tab" data-act="grade" data-g="${g}" style="line-height:1.15">${l}<br><span class="small">${ivl(next(c,g).int)}</span></button>`).join('')}</div>`;
+ return h+'</section>'}
+
+function summary(){let mcR=0,mcN=0;const parts=C.map((c,i)=>{const d=D(i),L=d.link;if(d.pr===null&&!L.mine&&!L.take&&!Object.keys(d.qz).length&&!Object.keys(d.fc).length)return `${i+1}. ${c.t}\nNot started`;let r=0,n=0;c.qz.forEach((q,j)=>{if(q.o&&d.qz[j]!==undefined){n++;if(d.qz[j]===q.a)r++}});mcR+=r;mcN+=n;
+ const op=c.qz.map((q,j)=>q.o?null:(d.rate[j]||'not done')).filter(Boolean).join(', ');
+ const keep=c.ln.n.filter((x,j)=>L.keep[j]==='keep').map(x=>x.t),skip=c.ln.n.filter((x,j)=>L.keep[j]==='skip').map(x=>x.t);
+ const kc=c.fc.map((f,j)=>d.fc[j]==='keep'?'  - '+f[0]+'::'+f[1]:null).filter(Boolean);
+ return `${i+1}. ${c.t}\nPrediction: ${d.pr===null?'not done':d.pr===c.pr.a?'right':'wrong'} | Quiz: ${r}/${n} multiple choice, open answer: ${op}\nMy connections (before reveal): ${L.mine.trim()||'none'}\nMy take: ${L.take.trim()||'not written'}\nLinks to make: ${keep.join('; ')||'none'}${skip.length?'\nLinks to skip: '+skip.join('; '):''}\nFlashcards kept:${kc.length?'\n'+kc.join('\n'):' none'}`});
+ return `Learning mode: ${TOPIC.title} (${TOPIC.src})\nQuiz total: ${mcR}/${mcN}\n\n`+parts.join('\n\n')}
+
+function render(){const i=S.c,nd=dueList().length;
+ const rc=`<button class="chip" data-act="rv" aria-current="${S.view==='review'}">Review<i>${nd} due</i></button>`;
+ if(S.view==='review'){$('sub').textContent='Flashcards you kept, scheduled by spaced repetition.';$('chips').innerHTML=rc+C.map((c,j)=>`<button class="chip" data-act="c" data-j="${j}">${j+1}. ${esc(c.t.split(/[;,]| so | not /)[0])}</button>`).join('');$('tabs').style.display='none';$('view').style.paddingTop='16px';$('view').innerHTML=review();status();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}return}
+ $('tabs').style.display='';$('view').style.paddingTop='';
+ $('sub').textContent=`${TOPIC.title}: ${C.length} ideas from ${TOPIC.src}. Learn, quiz, link, then keep flashcards.`;
+ $('chips').innerHTML=rc+C.map((c,j)=>{const n=TABS.filter(t=>done(j,t[0])).length;return `<button class="chip" data-act="c" data-j="${j}" aria-current="${j===i}">${j+1}. ${esc(c.t.split(/[;,]| so | not /)[0])}<i>${n}/4</i></button>`}).join('');
+ $('tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" data-act="go" data-t="${k}" aria-selected="${S.tab===k}">${l}${done(i,k)?'<b aria-label="done"></b>':''}</button>`).join('');
+ $('view').innerHTML={learn,quiz,link,cards}[S.tab](i);
+ const seen=window.__seen||(window.__seen=new Set());document.querySelectorAll('#view .reveal').forEach(el=>{const k=S.c+':'+el.textContent.slice(0,80);if(seen.has(k))el.classList.remove('reveal');else seen.add(k)});
+ $('out').textContent=summary();status();save()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,j=+b.dataset.j,d=D(S.c),L=d.link;
+ if(a==='rv'){S.view='review';render();window.scrollTo({top:0});return}
+ if(a==='show'){RV.show=!RV.show;render();return}
+ if(a==='grade'){const c=R[RV.id];if(c){const g=+b.dataset.g,r=next(c,g);Object.assign(c,r,{due:today(r.int),reps:(c.reps||0)+1,lapses:(c.lapses||0)+(g===0?1:0),last:today()});saveR();pushCard(c.id);RV.n++;RV.id=null;RV.show=false;if(g===0){c.due=today();c.again=Date.now()}}render();return}
+ if(a==='c'){S.view='learn';S.c=j;S.tab='learn';render();window.scrollTo({top:0});return}
+ if(a==='go'){S.tab=b.dataset.t;render();$('tabs').scrollIntoView({block:'start'});return}
+ if(a==='next'){S.view='learn';S.c=Math.min(S.c+1,C.length-1);S.tab='learn';render();window.scrollTo({top:0});return}
+ if(a==='pr')d.pr=j;
+ else if(a.startsWith('qz'))d.qz[+a.slice(2)]=j;
+ else if(a==='showm'){(d.rev_open=d.rev_open||{})[j]=true}
+ else if(a==='rate')d.rate[j]=b.dataset.r;
+ else if(a==='st')L.st=+b.dataset.v;
+ else if(a==='rev')L.rev[j]=true;
+ else if(a==='keep')L.keep[j]=b.dataset.v;
+ else if(a==='flip'){(d.flip=d.flip||{})[j]=!d.flip[j]}
+ else if(a==='fc'){d.fc[j]=b.dataset.v;const id=TOPIC.id+'-'+S.c+'-'+j,f=C[S.c].fc[j];if(b.dataset.v==='keep'){if(!R[id])R[id]={id,topic:TOPIC.id,from:C[S.c].t,q:f[0],a:f[1],due:today(),int:0,ease:2.5,reps:0,lapses:0,added:today()}}else delete R[id];saveR();pushCard(id)}
+ const y=window.scrollY;render();window.scrollTo({top:y})});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.in;if(!k)return;const d=D(S.c),L=d.link;
+ if(k==='open')d.open[t.dataset.j]=t.value;else if(k==='mine')L.mine=t.value;else if(k==='g')L.g[t.dataset.j]=t.value;else if(k==='take')L.take=t.value;
+ $('out').textContent=summary();save();
+ if(k==='take'){const tb=document.querySelector('[data-t=link] b');if(!!t.value.trim()!==!!tb)render2()}});
+function render2(){$('tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" data-act="go" data-t="${k}" aria-selected="${S.tab===k}">${l}${done(S.c,k)?'<b aria-label="done"></b>':''}</button>`).join('')}
+$('copy').addEventListener('click',async()=>{const t=summary();try{await navigator.clipboard.writeText(t);$('copied').textContent='Copied. Paste it in the thread.'}catch(err){const r=document.createRange();r.selectNodeContents($('out'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copied').textContent='Copy is blocked here. The summary is selected; copy it from your keyboard or menu.'}});
+let armed=false;$('reset').addEventListener('click',()=>{if(!armed){armed=true;$('reset').textContent='Tap again to clear everything';setTimeout(()=>{armed=false;$('reset').textContent='Clear my answers'},4000);return}const old=Object.keys(S.d);S={c:0,tab:'learn',d:{}};old.forEach(k=>put('learn/'+TOPIC.id+'-'+k,null));armed=false;$('reset').textContent='Clear my answers';render();window.scrollTo({top:0})});
+render();
+(async()=>{try{const x=window.claude&&window.claude.use?await window.claude.use('db'):null;if(!x){status();return}db=x;
+ const tm=setTimeout(()=>{if(dbState==='local'){dbState='err';status()}},10000);
+ const [ls,cs]=await Promise.all([db.collection('learn').where('topic','==',TOPIC.id).get(),db.collection('cards').get()]);clearTimeout(tm);
+ const fresh=!(ls.metadata&&ls.metadata.fromCache)&&!(cs.metadata&&cs.metadata.fromCache);
+ const seenL=new Set();ls.docs.forEach(sn=>{const v=sn.data();if(v&&v.d){S.d[v.i]=JSON.parse(JSON.stringify(v.d));seenL.add(String(v.i))}});
+ const seenC=new Set();cs.docs.forEach(sn=>{const v=sn.data();if(v&&v.id){R[v.id]={...v};seenC.add(v.id)}});
+ if(fresh){Object.keys(S.d).forEach(k=>{if(!seenL.has(String(k)))put('learn/'+TOPIC.id+'-'+k,{id:TOPIC.id+'-'+k,topic:TOPIC.id,i:+k,d:S.d[k],at:Date.now()})});Object.keys(R).forEach(id=>{if(!seenC.has(id))pushCard(id)})}
+ dbState='ok';saveR();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(document.activeElement&&document.activeElement.tagName==='TEXTAREA'){status();return}const y=window.scrollY;render();window.scrollTo({top:y})}catch(e){dbState='err';status()}})();
+}
+
+</script></body></html>
