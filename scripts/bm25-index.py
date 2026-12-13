@@ -7,7 +7,7 @@ emits a single JSON file at .vault-meta/bm25/index.json with the schema below.
 
 Concurrency:
 - Locks .vault-meta/.bm25.lock (fcntl exclusive) around any index write.
-- Atomic .tmp + rename for the index file.
+- Index writes go through atomic_write() (temp file in the same directory, then os.replace).
 
 Index schema (.vault-meta/bm25/index.json):
 {
@@ -59,6 +59,7 @@ from pathlib import Path
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
+from _atomic import atomic_write
 from _vault import resolve_vault_root
 
 VAULT_ROOT = resolve_vault_root(__file__)
@@ -182,13 +183,7 @@ def build_index():
 
 def write_index(index):
     BM25_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = INDEX_PATH.with_suffix(f".{os.getpid()}.tmp")
-    try:
-        tmp.write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, INDEX_PATH)
-    finally:
-        if tmp.exists():
-            tmp.unlink(missing_ok=True)
+    atomic_write(INDEX_PATH, json.dumps(index, ensure_ascii=False))
 
 
 def load_index():

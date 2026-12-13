@@ -58,6 +58,7 @@ from pathlib import Path
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
+from _atomic import atomic_write
 from _vault import resolve_vault_root
 
 VAULT_ROOT = resolve_vault_root(__file__)
@@ -148,8 +149,8 @@ def save_cache(cache):
     (some NFS mounts, network shares, FUSE backends without lock support).
     Now uses LOCK_NB with a 3-attempt retry loop, then falls back to writing
     without the lock (with a WARN) so the rerank pipeline never hangs the
-    user's session. The temp + os.replace pattern provides write atomicity
-    even without the lock; the lock only serializes concurrent writers.
+    user's session. atomic_write() keeps the cache replace atomic even
+    without the lock; the lock only serializes concurrent writers.
     """
     META_DIR.mkdir(parents=True, exist_ok=True)
     fd = os.open(str(CACHE_LOCK), os.O_CREAT | os.O_WRONLY, 0o644)
@@ -178,9 +179,7 @@ def save_cache(cache):
                     fh.write(f"{ts} rerank embed-cache lock unavailable; wrote unlocked\n")
             except OSError:
                 pass  # never block on a logging failure
-        tmp = EMBED_CACHE_PATH.with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, EMBED_CACHE_PATH)
+        atomic_write(EMBED_CACHE_PATH, json.dumps(cache, ensure_ascii=False))
     finally:
         if locked:
             try:

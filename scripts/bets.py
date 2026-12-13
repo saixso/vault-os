@@ -42,6 +42,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _atomic import atomic_write  # noqa: E402
 from _frontmatter import read_frontmatter  # noqa: E402
 from planner import FIELD_RE, TASK_RE, fields, has_tag, set_frontmatter  # noqa: E402
 
@@ -99,8 +100,7 @@ def _read(path: str) -> str:
 
 
 def _write(path: str, text: str) -> None:
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
+    atomic_write(path, text)
 
 
 # ---------- frontmatter ----------

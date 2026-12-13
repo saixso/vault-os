@@ -78,6 +78,7 @@ from pathlib import Path
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
+from _atomic import atomic_write
 from _frontmatter import parse_frontmatter
 from _vault import resolve_vault_root
 
@@ -402,13 +403,7 @@ def process_page(page_path, force_synthetic=False, rebuild=False, peek=False,
             "page_body_hash": page_body_hash,
             "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
-        tmp = chunk_path.with_suffix(f".{os.getpid()}.tmp")
-        try:
-            tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
-            os.replace(tmp, chunk_path)
-        finally:
-            if tmp.exists():
-                tmp.unlink(missing_ok=True)
+        atomic_write(chunk_path, json.dumps(record, ensure_ascii=False, indent=2))
         written.append(chunk_path.name)
 
     log(f"   wrote={len(written)}  skipped(unchanged)={skipped}")
