@@ -5,7 +5,6 @@ Notes are created from the starter template in skills/bets/templates/bet.md.
 Usage:
   python3 tests/test_bets.py
 """
-import datetime as dt
 import json
 import os
 import shutil
@@ -20,13 +19,9 @@ SCRIPT = os.path.join(REPO_ROOT, "scripts", "bets.py")
 sys.path.insert(0, os.path.join(REPO_ROOT, "scripts"))
 import bets  # noqa: E402
 
-D = dt.date
-TODAY = D(2026, 11, 23)
-T = bets.Thresholds()
-
 
 def bet(**kw):
-    """A parsed bet with every field present, for rule tests."""
+    """A parsed bet with every field present."""
     base = {"file": "", "note": kw.get("bet", "A bet"), "bet": "A bet", "owner": "Alex", "area": "work",
             "cycle": "", "appetite": "", "cycle_start": "2026-11-02", "cycle_end": "2026-12-11",
             "started": "2026-11-03", "shipped": "", "dropped": "", "outcome": "", "source": "",
@@ -36,59 +31,8 @@ def bet(**kw):
     return base
 
 
-def scored(b, today=TODAY, t=T):
-    return bets.score_bet(b, today, t)
-
-
-class Kpis(unittest.TestCase):
-    def kpi(self, baseline, target, value, direction=None):
-        k = {"metric": "Tickets", "baseline": baseline, "target": target, "read_by": "2026-12-01", "direction": direction}
-        r = [{"date": "2026-12-02", "metric": "Tickets", "value": value}] if value is not None else []
-        return bets.kpi_result(k, r)["result"]
-
-    def test_lower_is_better_when_target_below_baseline(self):
-        self.assertEqual(self.kpi("40", "25", "25"), "hit")
-        self.assertEqual(self.kpi("40", "25", "20"), "hit")
-        self.assertEqual(self.kpi("40", "25", "32"), "partial")
-        self.assertEqual(self.kpi("40", "25", "41"), "missed")
-        self.assertEqual(self.kpi("40", "25", "40"), "missed")
-
-    def test_higher_is_better_when_target_above_baseline(self):
-        self.assertEqual(self.kpi("60%", "75%", "80%"), "hit")
-        self.assertEqual(self.kpi("60%", "75%", "70%"), "partial")
-        self.assertEqual(self.kpi("60%", "75%", "55%"), "missed")
-
-    def test_no_baseline_is_hit_or_missed(self):
-        self.assertEqual(self.kpi("", "100", "120"), "hit")
-        self.assertEqual(self.kpi("", "100", "90"), "missed")
-        self.assertEqual(self.kpi("", "10", "5", direction="down"), "hit")
-
-    def test_no_reading(self):
-        self.assertEqual(self.kpi("40", "25", None), "not-read")
-
-    def test_latest_reading_wins(self):
-        k = {"metric": "Tickets", "baseline": "40", "target": "25", "read_by": "", "direction": None}
-        r = [{"date": "2026-12-09", "metric": "tickets", "value": "24"},
-             {"date": "2026-12-02", "metric": "Tickets", "value": "35"}]
-        out = bets.kpi_result(k, r)
-        self.assertEqual((out["result"], out["reading"], out["read_on"]), ("hit", 24.0, "2026-12-09"))
-
-    def test_combine(self):
-        self.assertEqual(bets.combine_results([]), "no-kpi")
-        self.assertEqual(bets.combine_results(["not-read"]), "not-read")
-        self.assertEqual(bets.combine_results(["hit", "hit"]), "hit")
-        self.assertEqual(bets.combine_results(["missed", "not-read"]), "missed")
-        self.assertEqual(bets.combine_results(["hit", "missed"]), "partial")
-
-
-class Delivery(unittest.TestCase):
-    def test_kinds(self):
-        self.assertEqual(bets.delivery(bet(shipped="2026-12-10"), TODAY), "on-time")
-        self.assertEqual(bets.delivery(bet(shipped="2026-12-15"), TODAY), "late")
-        self.assertEqual(bets.delivery(bet(cycle_end="2026-11-20"), TODAY), "not-shipped")
-        self.assertEqual(bets.delivery(bet(dropped="2026-11-10", shipped="2026-11-12"), TODAY), "dropped")
-        self.assertEqual(bets.delivery(bet(cycle_start="2026-12-01"), TODAY), "upcoming")
-        self.assertEqual(bets.delivery(bet(), TODAY), "in-progress")
+def scored(b):
+    return bets.score_bet(b)
 
 
 class Status(unittest.TestCase):
@@ -109,8 +53,8 @@ class Status(unittest.TestCase):
 
 class FollowUps(unittest.TestCase):
     def fus(self, *bs):
-        rows = [bets.score_bet(b, TODAY, T) for b in bs]
-        return bets.follow_ups(rows, TODAY, T)
+        rows = [bets.score_bet(b) for b in bs]
+        return bets.follow_ups(rows)
 
     def test_asks_for_status_and_for_a_rating_once_done(self):
         fus = self.fus(
@@ -421,7 +365,7 @@ class Score(VaultCase):
         self.assertIn("## Decision against result", radar)
         self.assertIn("## Odds against results", radar)
         self.assertIn("```dataview", radar)
-        self.assertEqual(len(json.loads(self.cli("list", "--today", "2026-11-23").stdout)), 5)
+        self.assertEqual(len(json.loads(self.cli("list").stdout)), 5)
 
     def test_second_run_changes_nothing(self):
         self.cli("score", "--today", "2026-11-23")
@@ -460,7 +404,7 @@ class Score(VaultCase):
         for n in ("Alpha", "Beta", "Delta", "Long run"):
             self.cli("set", n, "odds=50", "wrong_if=It does not move", "stake=small")
         self.cli("set", "Gamma", "status=done")
-        fus = json.loads(self.cli("follow-ups", "--today", "2026-11-23").stdout)
+        fus = json.loads(self.cli("follow-ups").stdout)
         self.assertEqual([(f["owner"], f["kind"], f["bet"]) for f in fus],
                          [("Alex", "rating", "Gamma")])
 

@@ -12,6 +12,10 @@ All notable changes to vault-os and upstream claude-obsidian. Format: [Keep a Ch
 
 - **Atomic file writes.** `planner.py` and `bets.py` rewrote notes with `open(..., "w")`, which truncates the file before the new text is finished. A crash in that window left a blank or half-written note. `scripts/_atomic.py` `atomic_write()` writes a temp file in the destination directory and `os.replace()`s it into place, and deletes the temp file if the write or the swap fails. The same helper now does the other replace-in-place writes under `scripts/` (benchmark JSON, the BM25 index, chunk records, the embed cache, the tiling cache and report, vault-map output, and `mode.json`, which stays mode `0600`). `make test-atomic-write` fails if a script goes back to `write_text` or `open(..., "w")`. Append-only `hook.log` is unchanged.
 
+### Removed
+
+- **bets.** `scripts/bets.py` no longer carries the old rule scorer (off-track, drifting, stalled, delivery, and KPI hit/partial/missed) or the threshold flags `--blocker-days`, `--stale-days`, and `--warn-days`. `list` and `follow-ups` no longer take `--today`; `score` still does, and stamps that date on the radar. Follow-up JSON no longer includes `days_overdue`, which was always null. Status, rating, decision, and stake stay what the user wrote. `tests/test_bets_reachability.py` (`make test-bets-reachability`) fails the build when a function, symbol, class field, or CLI flag in `bets.py` is unreachable from `main`.
+
 ## [2.7.0] - 2026-11-27
 
 ### Added
