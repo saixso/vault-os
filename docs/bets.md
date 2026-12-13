@@ -16,7 +16,7 @@ was known when it was made, not on how it turned out.
 | Template | `skills/bets/templates/bet.md` |
 | Script | `scripts/bets.py` (standard library only) |
 | Command | `/bets` |
-| Tests | `tests/test_bets.py`, `make test-bets` |
+| Tests | `tests/test_bets.py`, `tests/test_bets_reachability.py`, `make test-bets`, `make test-bets-reachability` |
 
 ## Run it locally
 
@@ -77,6 +77,8 @@ owner, the odds, the stake, the decision, the rating, and the value.
 
 ```
 make test-bets
+make test-bets-reachability
 ```
 
-Hermetic: builds a temp vault from the starter template with fake bets.
+`test-bets` builds a temp vault from the starter template with fake bets.
+`test-bets-reachability` parses `scripts/bets.py` and fails if a function, symbol, class field, or CLI flag is unreachable from `main`.

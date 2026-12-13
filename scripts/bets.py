@@ -27,20 +27,14 @@ Usage:
   bets.py set FILE key=value ...      (owner, area, cycle, status, rating, why, value, odds,
                                        wrong_if, stake, stake_note, decision, and the
                                        older cycle fields still on existing notes)
-  bets.py list [--today D]            (JSON: every bet)
-  bets.py follow-ups [--today D]      (JSON: asks for each owner)
+  bets.py list                        (JSON: every bet)
+  bets.py follow-ups                  (JSON: asks for each owner)
   bets.py score [--today D] [--area work|life] [--out NOTE]
                                       (rewrite the radar from the status and rating already on each note)
-
-Thresholds (days, on list, follow-ups and score): --blocker-days 7, --stale-days 7,
---warn-days 14, or set them
-in BETS_DIR/bets-config.json as {"blocker_days": 7, "stale_days": 7, "warn_days": 14}.
-Flags win over the file.
 """
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import datetime as dt
 import json
 import os
@@ -53,7 +47,6 @@ from planner import FIELD_RE, TASK_RE, fields, has_tag, set_frontmatter  # noqa:
 
 BETS_DIR = "bets"
 RADAR_NOTE = "Bet Radar.md"
-CONFIG_NAME = "bets-config.json"
 TEMPLATE = "templates/bet.md"
 BUNDLED_TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills", "bets", "templates", "bet.md")
 
@@ -81,13 +74,6 @@ SIGNAL_RE = re.compile(r"^\s*[-*] (\d{4}-\d{2}-\d{2}) (.*)$")
 NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
 
 
-@dataclasses.dataclass
-class Thresholds:
-    blocker_days: int = 7   # an open blocker older than this makes a bet drifting
-    stale_days: int = 7     # no signal for this long makes a bet stalled
-    warn_days: int = 14     # a date this close with work not started makes a bet drifting
-
-
 # ---------- vault and files ----------
 
 def resolve_vault(arg: str | None) -> str:
@@ -99,20 +85,6 @@ def resolve_vault(arg: str | None) -> str:
 
 def bets_dir(vault: str) -> str:
     return os.path.join(vault, BETS_DIR)
-
-
-def load_thresholds(vault: str, overrides: dict) -> Thresholds:
-    t = Thresholds()
-    path = os.path.join(bets_dir(vault), CONFIG_NAME)
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            for k, val in json.load(f).items():
-                if hasattr(t, k):
-                    setattr(t, k, int(val))
-    for k, val in overrides.items():
-        if val is not None:
-            setattr(t, k, int(val))
-    return t
 
 
 def safe_name(name: str) -> str:
@@ -171,12 +143,6 @@ def to_num(s) -> float | None:
         return None
     m = NUM_RE.search(str(s).replace(",", ""))
     return float(m.group(0)) if m else None
-
-
-def fmt_num(x: float | None) -> str:
-    if x is None:
-        return "?"
-    return str(int(x)) if float(x).is_integer() else f"{x:g}"
 
 
 def short(d: dt.date | None) -> str:
@@ -256,150 +222,7 @@ def all_bets(vault: str) -> list[dict]:
     return out
 
 
-# ---------- the rules ----------
-
-def kpi_result(kpi: dict, readings: list[dict]) -> dict:
-    """Latest reading of one KPI against its baseline and target.
-    hit: reached the target. partial: moved from the baseline toward it. missed: did not move."""
-    mine = sorted((r for r in readings if r["metric"].lower() == kpi["metric"].lower() and to_num(r["value"]) is not None),
-                  key=lambda r: r["date"])
-    base, target = to_num(kpi.get("baseline")), to_num(kpi.get("target"))
-    out = {"metric": kpi["metric"], "baseline": base, "target": target, "read_by": kpi.get("read_by"),
-           "reading": None, "read_on": None, "result": "not-read"}
-    if not mine:
-        return out
-    last = mine[-1]
-    r = to_num(last["value"])
-    out.update(reading=r, read_on=last["date"])
-    if target is None:
-        out["result"] = "no-target"
-        return out
-    direction = (kpi.get("direction") or "").lower()
-    if direction not in ("up", "down"):
-        direction = "down" if base is not None and target < base else "up"
-    better = (lambda a, b: a > b) if direction == "up" else (lambda a, b: a < b)
-    if r == target or better(r, target):
-        out["result"] = "hit"
-    elif base is not None and better(r, base):
-        out["result"] = "partial"
-    else:
-        out["result"] = "missed"
-    return out
-
-
-def combine_results(results: list[str]) -> str:
-    read = [r for r in results if r in ("hit", "partial", "missed")]
-    if not results:
-        return "no-kpi"
-    if not read:
-        return "not-read"
-    if all(r == "hit" for r in read):
-        return "hit"
-    if all(r == "missed" for r in read):
-        return "missed"
-    return "partial"
-
-
-def delivery(bet: dict, today: dt.date) -> str:
-    end, shipped = to_date(bet["cycle_end"]), to_date(bet["shipped"])
-    if to_date(bet["dropped"]):
-        return "dropped"
-    if shipped:
-        return "on-time" if not end or shipped <= end else "late"
-    if end and end < today:
-        return "not-shipped"
-    if to_date(bet["cycle_start"]) and to_date(bet["cycle_start"]) > today:
-        return "upcoming"
-    return "in-progress"
-
-
-def last_signal(bet: dict) -> dict | None:
-    return max(bet["signals"], key=lambda s: s["date"]) if bet["signals"] else None
-
-
-def started(bet: dict) -> bool:
-    return bool(to_date(bet["started"])) or any(m["done"] for m in bet["milestones"])
-
-
-# Each rule: (status, check). A check returns a reason, or None when it does not apply.
-# Rules run in order and the first reason wins. Another kind of note (decisions, later)
-# can bring its own list and reuse evaluate().
-
-def _owner_call(b, ctx):
-    calls = [s for s in b["signals"] if s["call"]]
-    if calls:
-        last = max(calls, key=lambda s: s["date"])
-        if last["call"] == "off-track":
-            return f"owner called it off track on {short(to_date(last['date']))}"
-    return None
-
-
-def _milestone_passed(b, ctx):
-    late = sorted((m for m in b["milestones"] if not m["done"] and to_date(m["due"]) and to_date(m["due"]) < ctx["today"]),
-                  key=lambda m: m["due"])
-    return f"milestone \"{late[0]['text']}\" was due {short(to_date(late[0]['due']))}" if late else None
-
-
-def _cycle_over(b, ctx):
-    end = to_date(b["cycle_end"])
-    return f"cycle ended {short(end)} and it has not shipped" if end and end < ctx["today"] else None
-
-
-def _old_blocker(b, ctx):
-    limit = ctx["today"] - dt.timedelta(days=ctx["t"].blocker_days)
-    old = sorted((x for x in b["blockers"] if x["open"] and to_date(x["opened"]) and to_date(x["opened"]) <= limit),
-                 key=lambda x: x["opened"])
-    if old:
-        days = (ctx["today"] - to_date(old[0]["opened"])).days
-        return f"blocker open {days} days: {old[0]['text']}"
-    return None
-
-
-def _close_date_not_started(b, ctx):
-    if started(b):
-        return None
-    dates = [to_date(m["due"]) for m in b["milestones"] if not m["done"]] + [to_date(b["cycle_end"])]
-    ahead = sorted(d for d in dates if d and d >= ctx["today"])
-    if ahead and (ahead[0] - ctx["today"]).days < ctx["t"].warn_days:
-        return f"{short(ahead[0])} is {(ahead[0] - ctx['today']).days} days away and work has not started"
-    return None
-
-
-def _no_owner(b, ctx):
-    return "no owner" if not b["owner"].strip() else None
-
-
-def _no_signal(b, ctx):
-    s = last_signal(b)
-    since = to_date(s["date"]) if s else (to_date(b["started"]) or to_date(b["cycle_start"]))
-    if since is None:
-        return "no signal yet and no start date"
-    days = (ctx["today"] - since).days
-    if days > ctx["t"].stale_days:
-        return f"no signal for {days} days" if s else f"no signal since the cycle started {short(since)}"
-    return None
-
-
-ACTIVE_RULES = [
-    ("off-track", _owner_call),
-    ("off-track", _milestone_passed),
-    ("off-track", _cycle_over),
-    ("drifting", _old_blocker),
-    ("drifting", _close_date_not_started),
-    ("stalled", _no_owner),
-    ("stalled", _no_signal),
-]
-
-
-def evaluate(rules, item, ctx, default=("on-track", "")) -> tuple[str, str]:
-    for status, check in rules:
-        reason = check(item, ctx)
-        if reason:
-            return status, reason
-    return default
-
-
-def score_bet(bet: dict, today: dt.date, t: Thresholds) -> dict:
+def score_bet(bet: dict) -> dict:
     """Read the status and rating the user wrote. Do not invent either."""
     odds = parse_odds(bet.get("odds"))
     return {
@@ -412,13 +235,7 @@ def score_bet(bet: dict, today: dt.date, t: Thresholds) -> dict:
     }
 
 
-def _next_date(bet: dict, today: dt.date) -> str:
-    dates = [to_date(m["due"]) for m in bet["milestones"] if not m["done"]] + [to_date(bet["cycle_end"])]
-    ahead = sorted(d for d in dates if d and d >= today)
-    return ahead[0].isoformat() if ahead else ""
-
-
-def follow_ups(scored: list[dict], today: dt.date, t: Thresholds) -> list[dict]:
+def follow_ups(scored: list[dict]) -> list[dict]:
     """What to ask whom. Status, rating, odds and the decision call are the user's to set.
     Odds are asked for only while a bet is in progress: written after the result is
     known, they would only record hindsight."""
@@ -427,8 +244,7 @@ def follow_ups(scored: list[dict], today: dt.date, t: Thresholds) -> list[dict]:
         owner = b["owner"].strip() or "(no owner)"
 
         def ask(kind, text):
-            out.append({"owner": owner, "bet": b["bet"], "note": b["note"], "kind": kind, "ask": text,
-                        "days_overdue": None})
+            out.append({"owner": owner, "bet": b["bet"], "note": b["note"], "kind": kind, "ask": text})
 
         if not b["owner"].strip():
             ask("owner", "Name an owner for this bet")
@@ -735,14 +551,6 @@ def _link(b: dict) -> str:
     return f"[[{b['note']}]]"
 
 
-def _kpi_cell(b: dict) -> str:
-    parts = []
-    for k in b["kpi_results"]:
-        read = f"read {fmt_num(k['reading'])} on {short(to_date(k['read_on']))}" if k["reading"] is not None else "not read"
-        parts.append(f"{k['metric']}: {fmt_num(k['baseline'])} → {fmt_num(k['target'])}, {read}")
-    return "; ".join(parts) or "none set"
-
-
 def _odds_cell(b: dict) -> str:
     return f"{b['odds']}%" if b.get("odds") != "" and b.get("odds") is not None else "—"
 
@@ -908,10 +716,10 @@ def radar_text(scored: list[dict], fus: list[dict], today: dt.date, area: str | 
     return "\n".join(out)
 
 
-def cmd_score(vault: str, today: dt.date, t: Thresholds, area: str | None, out_rel: str | None) -> dict:
-    scored = [score_bet(b, today, t) for b in all_bets(vault)]
+def cmd_score(vault: str, today: dt.date, area: str | None, out_rel: str | None) -> dict:
+    scored = [score_bet(b) for b in all_bets(vault)]
     shown = [b for b in scored if not area or (b["area"] or "work") == area]
-    fus = follow_ups(shown, today, t)
+    fus = follow_ups(shown)
     rel = out_rel or os.path.join(BETS_DIR, RADAR_NOTE)
     path = os.path.join(vault, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -944,15 +752,14 @@ def main(argv: list[str]) -> int:
     k.add_argument("--baseline"); k.add_argument("--read-by"); k.add_argument("--direction", choices=("up", "down"))
     r = sub.add_parser("reading"); r.add_argument("file"); r.add_argument("metric"); r.add_argument("value"); r.add_argument("--date")
     st = sub.add_parser("set"); st.add_argument("file"); st.add_argument("pairs", nargs="+")
-    for name in ("list", "follow-ups", "score"):
-        p = sub.add_parser(name); p.add_argument("--today")
-        for flag in ("--blocker-days", "--stale-days", "--warn-days"):
-            p.add_argument(flag, type=int)
-        if name == "score":
-            p.add_argument("--area", choices=AREAS); p.add_argument("--out")
+    sub.add_parser("list")
+    sub.add_parser("follow-ups")
+    sc = sub.add_parser("score")
+    sc.add_argument("--today")
+    sc.add_argument("--area", choices=AREAS)
+    sc.add_argument("--out")
     a = ap.parse_args(argv)
     v = resolve_vault(a.vault)
-    t = load_thresholds(v, {k: getattr(a, k, None) for k in ("blocker_days", "stale_days", "warn_days")})
     today_s = dt.date.today().isoformat()
 
     def resolve(f: str) -> str:
@@ -997,16 +804,15 @@ def main(argv: list[str]) -> int:
         print("added" if added else "already there")
     elif a.cmd == "set":
         print(json.dumps(cmd_set(resolve(a.file), a.pairs)))
-    else:
+    elif a.cmd == "score":
         today = to_date(check_date(a.today, "--today")) if a.today else dt.date.today()
-        if a.cmd == "score":
-            print(json.dumps(cmd_score(v, today, t, a.area, a.out), indent=2))
+        print(json.dumps(cmd_score(v, today, a.area, a.out), indent=2))
+    else:
+        scored = [score_bet(b) for b in all_bets(v)]
+        if a.cmd == "list":
+            print(json.dumps([public(b) for b in scored], indent=2, ensure_ascii=False))
         else:
-            scored = [score_bet(b, today, t) for b in all_bets(v)]
-            if a.cmd == "list":
-                print(json.dumps([public(b) for b in scored], indent=2, ensure_ascii=False))
-            else:
-                print(json.dumps(follow_ups(scored, today, t), indent=2, ensure_ascii=False))
+            print(json.dumps(follow_ups(scored), indent=2, ensure_ascii=False))
     return 0
 
 
