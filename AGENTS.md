@@ -44,6 +44,7 @@ ln -s "$(pwd)/skills" ~/.opencode/skills/vault-os
 | `canvas` | /canvas, add to canvas, create canvas |
 | `obsidian-markdown` | obsidian syntax, wikilink, callout |
 | `obsidian-bases` | obsidian bases, .base file, dynamic table |
+| `learn-mode` | learning mode, teach and quiz me on, make flashcards from, /learn-mode |
 
 ### Gated (needs setup or maintainer context)
 

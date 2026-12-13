@@ -4,6 +4,10 @@ All notable changes to vault-os and upstream claude-obsidian. Format: [Keep a Ch
 
 ## [Unreleased]
 
+### Added
+
+- **learn-mode.** Learning that keeps teaching out of notes. A phone-friendly page per source (`skills/learn-mode/assets/learning-mode.html`, filled from a small data block) takes each idea through Learn (predict first, then principle, building blocks, example, source, quote), Quiz (multiple choice with feedback, one open question self-rated against a model answer), Link (the learner writes their own connections first, then a hint, then vault notes revealed one at a time with a guess before each reason, then the new idea and a "My take" line) and Cards (keep or cut recall cards). A copyable summary carries only what goes to the vault: takes verbatim, links marked "Link it", kept cards. A Review view runs kept cards on an SM-2 style schedule (Again, Hard, Good, Easy). With the artifact `db` capability, answers and the schedule are saved to the learner's account, so they follow them across devices and Claude reads them for ingest. Kept card text also goes to `Learning/flashcards/<topic>.md` as one-line `question::answer` cards grouped under links to their concept notes. Candidate links come from `scripts/idea-links.py`.
+
 ## [2.7.0] - 2026-11-27
 
 ### Added
