@@ -47,6 +47,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _SCRIPTS_DIR = os.path.dirname(HERE)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
+from _atomic import atomic_write
 from _frontmatter import parse_frontmatter
 
 TEMPLATE = os.path.join(HERE, "map.html")
@@ -499,10 +500,7 @@ def render_html(data: dict) -> str:
 
 def write(path: str, text: str) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(text)
-    os.replace(tmp, path)
+    atomic_write(path, text)
 
 
 def main(argv: list[str]) -> int:

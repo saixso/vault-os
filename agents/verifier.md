@@ -88,6 +88,9 @@ from now on:
    mid-stream (multi-step state mutations, multi-file updates, lockfile
    races). If yes: is there a temp+rename, an advisory lock, or another
    atomicity guarantee? Bare `>` redirect to a state file → **HIGH**.
+   Python under `scripts/` must call `atomic_write()` from `scripts/_atomic.py`
+   instead of `write_text` or `open(..., "w")`. `tests/test_atomic_write.py`
+   fails the build otherwise. Append-only logs (`open(..., "a")`) stay as they are.
 
 3. **Failure-mode rollback** — any multi-step operation (stage 1 + stage 2
    pipelines, multi-file commits, anything where partial completion leaves

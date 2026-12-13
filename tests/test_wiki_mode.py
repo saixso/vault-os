@@ -63,6 +63,7 @@ def test_save_load_roundtrip():
             cfg["configured_at"] = "2026-05-17T00:00:00Z"
             wm.save_config(cfg)
             assert_true("mode.json written", mode_path.is_file())
+            assert_eq("mode.json is owner-only", 0o600, mode_path.stat().st_mode & 0o777)
             cfg2 = wm.load_config()
             assert_eq("round-trip mode", "lyt", cfg2["mode"])
             assert_eq("round-trip configured_at", "2026-05-17T00:00:00Z", cfg2["configured_at"])
