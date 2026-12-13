@@ -32,13 +32,13 @@ import argparse
 import json
 import re
 import sys
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
+from _atomic import atomic_write
 from _vault import plugin_root, resolve_vault_root
 
 PLUGIN_ROOT = plugin_root(__file__)
@@ -104,17 +104,8 @@ def load_config():
 def save_config(cfg):
     META_DIR.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(cfg, indent=2, ensure_ascii=False) + "\n"
-    fd, tmp_path = tempfile.mkstemp(prefix="mode.", suffix=".tmp", dir=str(META_DIR))
-    try:
-        with open(fd, "w", encoding="utf-8") as fh:
-            fh.write(payload)
-        Path(tmp_path).replace(MODE_PATH)
-    except Exception:
-        try:
-            Path(tmp_path).unlink()
-        except OSError:
-            pass
-        raise
+    # Owner-only, matching the previous mkstemp mode for mode.json.
+    atomic_write(MODE_PATH, payload, mode=0o600)
 
 
 def slugify(name):

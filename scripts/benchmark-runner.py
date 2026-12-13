@@ -25,6 +25,7 @@ from pathlib import Path
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
+from _atomic import atomic_write
 from _vault import plugin_root, resolve_vault_root
 
 PLUGIN_ROOT = plugin_root(__file__)
@@ -202,7 +203,7 @@ def main():
     print()
 
     if args.json:
-        Path(args.json).write_text(json.dumps({
+        atomic_write(args.json, json.dumps({
             "summary": {
                 "v17_top1_pct": 100 * total_v17_t1 / total_n if total_n else 0,
                 "v17_top5_pct": 100 * total_v17_t5 / total_n if total_n else 0,
@@ -213,7 +214,7 @@ def main():
             },
             "by_category": {cat: {**c, "v17_top1_pct": 100*c["v17_t1"]/c["n"], "v16_top1_pct": 100*c["v16_t1"]/c["n"]} for cat, c in cat_stats.items()},
             "per_query": per_query,
-        }, indent=2, ensure_ascii=False), encoding="utf-8")
+        }, indent=2, ensure_ascii=False))
         print(f"Wrote per-query results to {args.json}")
 
 

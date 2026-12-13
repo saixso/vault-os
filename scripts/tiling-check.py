@@ -16,7 +16,7 @@ on success. Exit 3 on cache corruption. Exit 2 on usage error.
 
 Concurrency:
 - Locks `.vault-meta/.tiling.lock` (flock exclusive) around cache I/O.
-- Per-PID temp file to avoid shared-tempfile races.
+- Cache and report writes go through atomic_write() (temp file, then os.replace).
 
 Usage:
   tiling-check.py                      # run; exit 10/11 if ollama/model missing
@@ -43,6 +43,7 @@ from pathlib import Path
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
+from _atomic import atomic_write
 from _frontmatter import parse_frontmatter
 from _vault import resolve_vault_root
 
@@ -192,10 +193,7 @@ def load_cache(current_model: str) -> dict:
 
 def save_cache(cache: dict) -> None:
     META_DIR.mkdir(exist_ok=True)
-    tmp = CACHE_PATH.with_name(f"{CACHE_PATH.stem}.{os.getpid()}.tmp")
-    with tmp.open("w") as f:
-        json.dump(cache, f, indent=2)
-    tmp.replace(CACHE_PATH)
+    atomic_write(CACHE_PATH, json.dumps(cache, indent=2))
 
 
 def load_thresholds() -> dict:
@@ -400,7 +398,7 @@ def run_check(
             log(f"ERR: --report path '{report_path}' escapes vault root {VAULT_ROOT}")
             return EXIT_USAGE
         resolved_report.parent.mkdir(parents=True, exist_ok=True)
-        resolved_report.write_text(report, encoding="utf-8")
+        atomic_write(resolved_report, report)
         log(f"report written: {resolved_report}")
 
     return EXIT_OK

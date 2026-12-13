@@ -35,6 +35,11 @@ import os
 import re
 import sys
 
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _atomic import atomic_write
+
 DAILY_DIR = "reviews/daily"
 WEEKLY_DIR = "reviews/weekly"
 MONTHLY_DIR = "reviews/monthly"
@@ -193,8 +198,7 @@ def cmd_render(vault: str, kind: str, d: dt.date) -> str:
     with open(template_path(vault, kind), encoding="utf-8") as f:
         body = render_template(f.read(), base)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(body)
+    atomic_write(path, body)
     return path
 
 
@@ -239,8 +243,7 @@ def block_set(path: str, name: str, content: str) -> None:
     with open(path, encoding="utf-8") as f:
         text = f.read()
     lines = [l.rstrip() for l in content.strip("\n").split("\n")] if content.strip() else []
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(_write_block(text, name, lines))
+    atomic_write(path, _write_block(text, name, lines))
 
 
 def block_add(path: str, name: str, content: str) -> int:
@@ -255,8 +258,7 @@ def block_add(path: str, name: str, content: str) -> int:
             existing.append(line.rstrip())
             seen.add(_norm(line))
             added += 1
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(_write_block(text, name, existing))
+    atomic_write(path, _write_block(text, name, existing))
     return added
 
 
@@ -444,8 +446,7 @@ def cmd_scorecard(vault: str, path: str, meeting_hours: float | None) -> dict:
         f"Carried {s['carried']}"
     )
     text = _write_block(text, "scorecard", [line])
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
+    atomic_write(path, text)
     return s
 
 
@@ -641,8 +642,7 @@ def tick(path: str, match: str, evidence: str, on: dt.date) -> str:
     if not DONE_EMOJI_RE.search(line):
         line += f" \u2705 {on.isoformat()}"
     lines[i] = line
-    with open(path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+    atomic_write(path, "\n".join(lines))
     return line
 
 
@@ -725,8 +725,7 @@ def focus_fill(path: str, content: str) -> bool:
     if start not in text:
         # Older notes: swap the three empty boxes under ## Focus for the block.
         text = re.sub(r"(## Focus\n\n)(?:- \[ \][ \t]*\n)+", lambda m: f"{m.group(1)}{start}\n{end}\n", text, count=1)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(_write_block(text, "focus", lines))
+    atomic_write(path, _write_block(text, "focus", lines))
     return True
 
 
