@@ -4,6 +4,8 @@ All notable changes to vault-os and upstream claude-obsidian. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-23
+
 ### Added
 
 - **theme.** Follow a workstream across folders without moving notes. The user keeps a fixed list of goals and themes in `wiki/domains/Themes.md`, and `scripts/theme.py` (stdlib only, no LLM calls) refuses any other name. A note belongs by tag, by being a root, or by a `parent:` chain to a root; decisions and tasks written only in daily notes are matched by the theme's exact phrases. `build` rewrites the index between markers in the theme note and `dashboards/<Theme>.base`; `pack` prints token-budgeted context, open and overdue items first; `sweep` lists notes missing the tag and adds it only with `--apply`; `status` reports movement, overdue items, themes with no recent evidence and bets that serve no theme (`--json` for other skills); `review` lists daily-note decisions and ideas since the last review; `learn --replaces` swaps an outdated fact and keeps it under What changed; `supersede` marks a replaced note, which `pack` then leaves out. Revenue estimates are plain arithmetic over inputs with a source and date, and a missing input gives no figure. Skill `theme`, command `/theme`, guide `docs/themes.md`. Tests: `make test-theme`.
