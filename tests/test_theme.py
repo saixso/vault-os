@@ -333,7 +333,13 @@ class SweepTests(Base):
         self.run_("sweep", "New Shops", "--apply", "Oven Kit")
         self.assertIn("tags:\n  - new-shops\n---", self.get("bets/Oven Kit.md"))
         self.assertNotIn("new-shops", self.get("bets/Open Faster.md"))
-        self.fails("not on the sweep list", "sweep", "New Shops", "--apply", "Van Fleet")
+        self.run_("sweep", "New Shops", "--apply", "Van Fleet")
+        self.assertIn("new-shops", self.get("bets/Van Fleet.md"))
+        before = self.tree()
+        for name in ("Van Fleet", "New Shops", "Themes"):
+            self.fails("nothing was changed", "sweep", "New Shops", "--apply", "Oven Bolts", name)
+        self.fails("0 notes match", "sweep", "New Shops", "--apply", "Oven Bolts", "Nowhere")
+        self.assertEqual(before, self.tree())
 
     def test_add_tag_keeps_the_list_style(self):
         for head, want in [("tags:\n  - a\nx: 1", "tags:\n  - a\n  - t\nx: 1"), ("tags:\n- a", "tags:\n- a\n- t"),

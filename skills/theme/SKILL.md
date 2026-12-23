@@ -141,8 +141,8 @@ Only when the user asks for a new theme, or says yes to one.
    belong to several themes; that is normal, so tag it for each. Ask only when the
    new theme looks like one already on the list under another name.
 4. Show the whole note before saving: What this is (in their words), goals,
-   measures, finish, root bets, the notes you will tag, tags, and the phrases that mark its lines in daily
-   notes. Get one yes.
+   measures, finish, root bets, the notes you will tag, and the phrases that mark
+   its lines in daily notes. Get one yes.
 5. Add the name to the list, run `T new NAME`, fill in the note, and check the
    phrases with `T review THEME`. Short or common phrases pull in unrelated lines.
 6. Tag the notes shown in step 4 with `T sweep THEME --apply NOTE ...`, then run

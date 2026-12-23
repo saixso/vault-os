@@ -20,7 +20,8 @@ Usage:
   theme.py build THEME                (rewrite the index block and dashboards/<Theme>.base)
   theme.py pack THEME [--budget 4000] (context for an agent, printed; writes nothing)
   theme.py sweep THEME [--apply NOTE ... | --apply-all]
-                                      (notes missing the theme's tag; adds it only with --apply)
+                                      (notes missing the theme's tag; adds it only with --apply,
+                                       which also takes notes the list does not name)
   theme.py status [THEME] [--json]    (what moved, what is overdue, what has no evidence)
   theme.py review THEME [--done [D]]  (daily-note decisions and ideas since the last review)
   theme.py learn THEME --text T --src S [--replaces MATCH --why W] [--date D]
@@ -785,8 +786,8 @@ def cmd_sweep(vault: str, theme: dict, lst: dict, apply: list[str] | None, apply
     if not chosen and not apply_all:
         die("--apply needs the notes to tag; use --apply-all for every note sweep listed")
     for p in chosen:
-        if p not in found:
-            die(f"{p} is not on the sweep list, so nothing was changed")
+        if p in own or has_theme_tag(notes.all[p], [tag]):
+            die(f"{p} is a goal or theme note, or already has the tag, so nothing was changed")
     out = []
     for p in chosen:
         path = os.path.join(vault, p)
