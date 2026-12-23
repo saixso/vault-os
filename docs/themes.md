@@ -29,6 +29,9 @@ goals. Both are a fixed list that only you change.
 - A task, decision or idea line in a daily note that holds one of the exact
   phrases in `theme_terms`.
 
+A note can belong to several themes. Each theme counts it, so do not add counts or
+revenue estimates across themes.
+
 The inbox, reviews, dashboards, templates, archives, indexes and logs never
 belong.
 

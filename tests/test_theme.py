@@ -186,6 +186,19 @@ class BuildTests(Base):
         for name in ("Van Fleet", "[[note]]", "[[log]]", "Window Bell]]"):
             self.assertNotIn(name, text)
 
+    def test_a_note_can_belong_to_two_themes(self):
+        self.run_("new", "Bread Club")
+        self.put("bets/Van Fleet.md", "---\ntype: bet\nstatus: in progress\ntags: [new-shops, bread-club]\n---\n")
+        for name in ("New Shops", "Bread Club"):
+            self.run_("build", name)
+            self.assertIn("[[Van Fleet]]", self.get(f"wiki/domains/{name}.md"))
+        self.assertEqual(json.loads(self.run_("status", "--json"))["bets_without_theme"], [])
+
+    def test_a_bet_can_have_two_parents(self):
+        self.put("bets/Van Fleet.md", "---\ntype: bet\nparent:\n  - \"[[Oven Kit]]\"\n  - \"[[Elsewhere]]\"\n---\n")
+        self.run_("build", "New Shops")
+        self.assertIn("[[Van Fleet]]", self.get("wiki/domains/New Shops.md"))
+
     def test_user_text_is_kept_and_a_second_run_changes_nothing(self):
         self.run_("build", "New Shops")
         text = self.get("wiki/domains/New Shops.md")

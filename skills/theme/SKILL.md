@@ -49,8 +49,8 @@ people, earlier decisions that bear on it.
 
 ## 2. Log
 
-1. Pick the theme from `T list`. If more than one fits, suggest one and let the
-   user choose. If none fits, say "No theme" and file the note without one. Never
+1. Pick the theme from `T list`. If the point belongs to more than one, log it to
+   each and say so. If none fits, say "No theme" and file the note without one. Never
    add to the list. If several things in a row fit no theme, you may ask whether
    that is a new theme. A yes goes to flow 7.
 2. Collect what changed. From a conversation: only what was settled. With no
@@ -97,7 +97,8 @@ next decision, then themes with no recent evidence and bets with no theme.
   otherwise; say there is no recent evidence.
 - A bet's `in progress` is the user's label, not proof of movement.
 - For focus, rank by overdue items first. Rank by revenue only between themes
-  whose estimates are complete and in the same unit.
+  whose estimates are complete and in the same unit. Never add estimates or
+  counts across themes: a bet in two themes would count twice.
 
 ## 5. Revenue
 
@@ -135,14 +136,17 @@ Only when the user asks for a new theme, or says yes to one.
    1. What is it, in a sentence or two, and why does it matter now?
    2. Which goal on the list does it serve, and what number shows it is working?
    3. What result finishes it, and by when?
-   4. Which bets, projects and people are part of it, and what is not?
-3. If it overlaps a theme on the list, say so and ask whether it belongs there.
+3. Work out which bets, projects, ideas and people belong yourself, from links,
+   parents and what the notes say. Do not ask the user to list them. A note may
+   belong to several themes; that is normal, so tag it for each. Ask only when the
+   new theme looks like one already on the list under another name.
 4. Show the whole note before saving: What this is (in their words), goals,
-   measures, finish, root bets, tags, and the phrases that mark its lines in daily
+   measures, finish, root bets, the notes you will tag, tags, and the phrases that mark its lines in daily
    notes. Get one yes.
 5. Add the name to the list, run `T new NAME`, fill in the note, and check the
    phrases with `T review THEME`. Short or common phrases pull in unrelated lines.
-6. Do step 3 of Set up.
+6. Tag the notes shown in step 4 with `T sweep THEME --apply NOTE ...`, then run
+   `T build THEME`.
 
 ## Constraints
 

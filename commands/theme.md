@@ -10,5 +10,5 @@ Usage:
 - `/theme log <theme>` — save what this conversation settled, old against new, on my yes
 - `/theme update <theme>` — the same, from my daily notes since the last review
 - `/theme sweep <theme>` — notes missing the theme's tag, tagged only on my yes
-- `/theme new <name>` — four short questions about a new theme, then its note on my yes
+- `/theme new <name>` — three short questions about a new theme, then its note on my yes
 - `/theme setup` — name the goals and themes, and start their notes
