@@ -22,6 +22,10 @@ grows from, as links. theme_terms: exact phrases that mark a decision or task in
 note as this theme's. finish: the result that ends it; left empty, the value of the first
 root bet is used. -->
 
+## What this is
+
+<!-- In the user's words: what it is, why it matters now, what is in and what is out. -->
+
 ## Goal measures
 
 <!-- One per goal: - Growth: what is measured [now:: 42] [target:: 7] [asof:: 2026-01-31] [src:: where from] -->

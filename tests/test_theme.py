@@ -291,6 +291,12 @@ class PackTests(Base):
         self.assertIn("A shop open in 10 days (by 2026-06-30, from Open Faster)", text)
         self.assertIn("The oven talks to the till.", text)
 
+    def test_what_this_is_comes_first(self):
+        self.put("wiki/domains/New Shops.md", SHOPS.replace("## Goal measures", "## What this is\n\nOpening bakeries sooner.\n\n## Goal measures"))
+        text = self.run_("pack", "New Shops")
+        self.assertIn("## What this is\nOpening bakeries sooner.\n\n## Where it stands", text)
+        self.assertEqual(text.count("Opening bakeries sooner."), 1)
+
     def test_budget_holds_and_names_what_was_left_out(self):
         for i in range(80):
             self.put(f"wiki/concepts/Loaf {i}.md", f"---\ntype: concept\ntags: [new-shops]\nsummary: {'crumb ' * 20}\n---\n")

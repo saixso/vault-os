@@ -35,7 +35,8 @@ only what they approve.
 | a team wants to start something | 3. Place a bet |
 | "how are my themes going", "where should I focus" | 4. Status |
 | "what is X worth" | 5. Revenue |
-| first use, a new theme, missing tags | 6. Set up |
+| first use, missing tags | 6. Set up |
+| a new theme | 7. New theme: the interview |
 
 ## 1. Load
 
@@ -50,15 +51,20 @@ people, earlier decisions that bear on it.
 
 1. Pick the theme from `T list`. If more than one fits, suggest one and let the
    user choose. If none fits, say "No theme" and file the note without one. Never
-   add to the list.
+   add to the list. If several things in a row fit no theme, you may ask whether
+   that is a new theme. A yes goes to flow 7.
 2. Collect what changed. From a conversation: only what was settled. With no
    conversation ("update X"): run `T review THEME` and use what it lists.
 3. Compare each point with Current understanding, and read the notes it touches.
    Sort it: new, replaces an existing line, or already known. The script cannot
    see that two sentences disagree. That is your job.
-4. Show one short list, old against new, with the source of each. Wait for a yes.
+4. If you cannot tell why something changed or what it affects, and neither the
+   conversation nor the notes say, ask one question about it. A name you do not
+   know (a system, a team, a project) counts. Do not guess, and do not ask what
+   the notes already answer.
+5. Show one short list, old against new, with the source of each. Wait for a yes.
    One yes covers the list.
-5. Write what was approved:
+6. Write what was approved:
    - A fact: `T learn THEME --text "..." --src "..."`. To replace one, add
      `--replaces "words from the old line" --why "..."`. To drop a wrong one, use
      `--replaces` and `--why` without `--text`.
@@ -69,9 +75,9 @@ people, earlier decisions that bear on it.
      covers it. An everyday decision stays in the daily note.
    - A system map: the Architecture section of the theme note, edited in place.
    - A note that is now wrong as a whole: `T supersede OLD NEW`. Never delete it.
-6. If a decision note was added or replaced, put one entry at the top of
+7. If a decision note was added or replaced, put one entry at the top of
    `wiki/log.md`, in the format the file already uses.
-7. Run `T build THEME`. After a `review`, run `T review THEME --done`.
+8. Run `T build THEME`. After a `review`, run `T review THEME --done`.
 
 Do not run hot-sync as part of this. Some vaults keep `wiki/hot.md` by hand.
 
@@ -113,13 +119,30 @@ own knowledge, and never use payment volume as revenue.
 1. No list yet: ask the user for their goals and themes. Copy
    `templates/Themes.md` to `wiki/domains/Themes.md` with exactly the names they
    gave. About five themes is plenty.
-2. `T new NAME` starts the note for a goal or theme on the list.
-3. Fill the theme note from the vault, and show it before saving: its goals, tags,
-   root bets, and the phrases that mark its lines in daily notes. Short or common
-   phrases pull in unrelated lines, so check them with `T review THEME`.
-4. `T sweep THEME` lists notes without the tag, with the reason for each. Show the
-   list. Tag only the ones the user accepts: `T sweep THEME --apply NOTE ...`.
-5. `T build THEME`.
+2. `T new NAME` starts the note for a goal. For each theme, run flow 7.
+3. Missing tags: `T sweep THEME` lists notes without the tag, with the reason for
+   each. Show the list. Tag only the ones the user accepts:
+   `T sweep THEME --apply NOTE ...`. Then `T build THEME`.
+
+## 7. New theme: the interview
+
+Only when the user asks for a new theme, or says yes to one.
+
+1. Search the vault for it first: bets, projects, decisions, recent daily notes.
+2. Ask one question per message, and wait. Where the vault already answers one,
+   show what you found with its note and ask only whether it is right. A skipped
+   question stays blank.
+   1. What is it, in a sentence or two, and why does it matter now?
+   2. Which goal on the list does it serve, and what number shows it is working?
+   3. What result finishes it, and by when?
+   4. Which bets, projects and people are part of it, and what is not?
+3. If it overlaps a theme on the list, say so and ask whether it belongs there.
+4. Show the whole note before saving: What this is (in their words), goals,
+   measures, finish, root bets, tags, and the phrases that mark its lines in daily
+   notes. Get one yes.
+5. Add the name to the list, run `T new NAME`, fill in the note, and check the
+   phrases with `T review THEME`. Short or common phrases pull in unrelated lines.
+6. Do step 3 of Set up.
 
 ## Constraints
 
