@@ -55,6 +55,7 @@ ln -s "$(pwd)/skills" ~/.opencode/skills/vault-os
 | `planner` | Periodic notes: routes to `daily-planner`, `weekly-planner`, `monthly-planner`. Needs calendar, meeting-notes and mail connectors and the planner templates. See `docs/planner.md` |
 | `bets` | Bets with owner, why, value, a status you set (in progress, paused, done), odds and what would prove it wrong, and at the close a decision rating (good, bad) kept apart from the result (won, lost, push). `scripts/bets.py` rewrites `bets/Bet Radar.md`. See `docs/bets.md` |
 | `vault-map` | Strategy-game map of the vault (territories, terrain maturity, roads from idea to bet, unexplored routes, fog). `scripts/vault-map/build.py` writes JSON, self-contained HTML, and a weekly turn report |
+| `theme` | Workstreams across folders, on a fixed list only the user changes. `scripts/theme.py` gathers each theme's bets, decisions and open items, prints a context pack for an agent, works out revenue estimates, and replaces outdated facts while keeping their history. See `docs/themes.md` |
 
 ### Dormant / advanced (opt-in only)
 
