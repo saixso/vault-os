@@ -87,8 +87,10 @@ YYYY-MM-DD. [what happened]
 - Flagged: Contradiction between [[Page A]] and [[Page B]] on Y
 
 ## Active Threads
+<!-- ACTIVE-THREADS:START -->
 - User is currently researching [topic]
 - Open question: [thing still being investigated]
+<!-- ACTIVE-THREADS:END -->
 ```
 
 Keep it under 500 words. It is a cache, not a journal. Overwrite it completely each time.

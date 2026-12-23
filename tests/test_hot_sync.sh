@@ -95,6 +95,40 @@ assert_contains "second run preserves threads" "keep this bullet" "$HOT2"
 OUT3="$(bash "$HOT_SH" --force "$SANDBOX")"
 assert_contains "force rewrites" "wrote" "$OUT3"
 
+# A hand-kept hot.md (no generator, no markers) is left alone, even with --force
+HAND="$SANDBOX/hand"
+mkdir -p "$HAND/wiki"
+cat >"$HAND/wiki/hot.md" <<'EOF'
+---
+type: meta
+title: "Hot Cache"
+---
+
+# Recent Context
+
+A long hand-kept history. It mentions generator: hot-sync in prose only.
+EOF
+cp "$HAND/wiki/hot.md" "$SANDBOX/hand-before.md"
+ERR1="$(bash "$HOT_SH" "$HAND" 2>&1)"; RC1=$?
+assert_true "refuses a hand-kept hot.md with exit 4" test "$RC1" -eq 4
+assert_contains "says why it refused" "refused" "$ERR1"
+bash "$HOT_SH" --force "$HAND" >/dev/null 2>&1; RC2=$?
+assert_true "--force does not override the guard" test "$RC2" -eq 4
+assert_true "hand-kept hot.md is unchanged" cmp -s "$HAND/wiki/hot.md" "$SANDBOX/hand-before.md"
+
+# Only a start marker is not enough: the text after it would be guesswork
+printf '%s\n' 'history' '<!-- ACTIVE-THREADS:START -->' '- a' >"$HAND/wiki/hot.md"
+bash "$HOT_SH" "$HAND" >/dev/null 2>&1; RC3=$?
+assert_true "refuses when the end marker is missing" test "$RC3" -eq 4
+
+# Missing and blank files are still written
+rm "$HAND/wiki/hot.md"
+bash "$HOT_SH" "$HAND" >/dev/null 2>&1
+assert_true "creates a missing hot.md" grep -q '^generator: hot-sync$' "$HAND/wiki/hot.md"
+printf '\n  \n' >"$HAND/wiki/hot.md"
+bash "$HOT_SH" --force "$HAND" >/dev/null 2>&1
+assert_true "fills a blank hot.md" grep -q '^generator: hot-sync$' "$HAND/wiki/hot.md"
+
 # Dead path must not reappear
 assert_false "no Desktop/claude-obsidian path" grep -q 'Desktop/claude-obsidian' <<<"$HOT2"
 

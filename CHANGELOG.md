@@ -10,6 +10,8 @@ All notable changes to vault-os and upstream claude-obsidian. Format: [Keep a Ch
 
 ### Fixed
 
+- **hot-sync no longer erases a hand-kept `wiki/hot.md`.** The script rewrote the whole file and kept only the text between the Active Threads markers, so in a vault whose hot cache is written by hand or by another agent, one run dropped everything. It now refuses with exit code 4 when `hot.md` has text, no `generator: hot-sync` in its frontmatter and no marker pair. `--force` does not override this. Missing and blank files are still written. The `wiki` skill's starter `hot.md` now carries the markers, so new vaults work with hot-sync.
+
 - **Atomic file writes.** `planner.py` and `bets.py` rewrote notes with `open(..., "w")`, which truncates the file before the new text is finished. A crash in that window left a blank or half-written note. `scripts/_atomic.py` `atomic_write()` writes a temp file in the destination directory and `os.replace()`s it into place, and deletes the temp file if the write or the swap fails. The same helper now does the other replace-in-place writes under `scripts/` (benchmark JSON, the BM25 index, chunk records, the embed cache, the tiling cache and report, vault-map output, and `mode.json`, which stays mode `0600`). `make test-atomic-write` fails if a script goes back to `write_text` or `open(..., "w")`. Append-only `hook.log` is unchanged.
 
 ### Removed

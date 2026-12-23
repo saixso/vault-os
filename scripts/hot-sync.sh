@@ -11,10 +11,15 @@
 # Skips the write when Ground Truth is unchanged (fingerprint match), so
 # SessionStart hooks do not dirty the tree every open. Pass --force to rewrite.
 #
+# Refuses (exit 4) to touch a non-blank hot.md that hot-sync did not write and
+# that has no ACTIVE-THREADS markers: someone keeps that file by hand, and a
+# rewrite would drop its text. --force does not override this.
+#
 # Exit codes:
 #   0 — wrote wiki/hot.md, or skipped (unchanged)
 #   2 — usage / missing vault
 #   3 — output exceeded soft line budget (still wrote; stderr warning)
+#   4 — refused: hot.md is hand-kept (no generator field, no markers)
 
 set -euo pipefail
 
@@ -67,6 +72,33 @@ FP_FILE="${META_DIR}/hot-sync.sha"
 if [ ! -d "$WIKI_DIR" ]; then
   echo "hot-sync: no wiki/ under ${VAULT_ROOT}" >&2
   exit 2
+fi
+
+# --- never overwrite a hand-kept hot.md ---
+hot_is_ours() {
+  # `generator: hot-sync` counts only in the frontmatter, not in prose.
+  awk '
+    { sub(/\r$/, "") }
+    NR == 1 && $0 != "---" { exit 1 }
+    NR > 1 && $0 == "---" { exit 1 }
+    $0 ~ /^generator:[[:space:]]*hot-sync[[:space:]]*$/ { found = 1; exit 0 }
+    END { exit !found }
+  ' "$1"
+}
+
+has_marker_pair() {
+  awk '
+    /<!-- ACTIVE-THREADS:START -->/ { start = 1 }
+    /<!-- ACTIVE-THREADS:END -->/ { if (start) found = 1 }
+    END { exit !found }
+  ' "$1"
+}
+
+if [ -f "$HOT_FILE" ] && grep -q '[^[:space:]]' "$HOT_FILE" \
+  && ! hot_is_ours "$HOT_FILE" && ! has_marker_pair "$HOT_FILE"; then
+  echo "hot-sync: refused: ${HOT_FILE} was not written by hot-sync and has no ACTIVE-THREADS markers, so a rewrite would erase its text." >&2
+  echo "hot-sync: to use hot-sync here, move the text you want to keep to another note, then put <!-- ACTIVE-THREADS:START --> and <!-- ACTIVE-THREADS:END --> around the bullets to preserve." >&2
+  exit 4
 fi
 
 # --- preserve Active Threads (if any) ---

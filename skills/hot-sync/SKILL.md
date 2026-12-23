@@ -37,6 +37,13 @@ leaves Active Threads alone.
 - Preserves Active Threads markers and content
 - Does not touch `wiki/log.md`, `wiki/index.md`, or `.raw/`
 
+## When it refuses
+
+Exit code 4 means `wiki/hot.md` is kept by hand: hot-sync did not write it and it
+has no Active Threads markers, so a rewrite would erase its text. `--force` does
+not override this. Tell the user, and do not add the markers, delete the file or
+work around the refusal unless they ask to switch that vault to hot-sync.
+
 ## Constraints
 
 - Prefer the script. Do not freehand-rewrite the whole hot cache.
